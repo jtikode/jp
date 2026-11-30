@@ -34,6 +34,7 @@ const GROUPS: NavGroup[] = [
     label: "People & Territory",
     items: [
       { href: "/team/admin/employees", label: "Employees" },
+      { href: "/team/admin/series-logins", label: "Series Logins" },
       { href: "/team/admin/routes", label: "Routes" },
       { href: "/team/admin/stores", label: "All Stores" },
       { href: "/team/admin/route-map", label: "Route Map" },

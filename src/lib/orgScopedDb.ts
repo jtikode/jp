@@ -40,6 +40,7 @@ const TENANT_MODELS = new Set([
   "promoClick",
   "fastOrderItem",
   "companySale",
+  "seriesLogin",
 ]);
 
 const WHERE_SCOPED_OPERATIONS = new Set([

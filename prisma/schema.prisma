@@ -111,6 +111,26 @@ model Organization {
   loginEvents             LoginEvent[]
   orderReminders          OrderReminder[]
   promoClicks             PromoClick[]
+  seriesLogins            SeriesLogin[]
+}
+
+// A login that may see only the outstanding bills of certain series (the
+// letters in front of a MARG bill number, such as DKT or HLL). Not an
+// employee: it opens app.jpkop.in/series and nothing else.
+model SeriesLogin {
+  id           String    @id @default(cuid())
+  orgId        String
+  name         String
+  username     String
+  passwordHash String
+  series       String[]
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+
+  org Organization @relation(fields: [orgId], references: [id])
+
+  @@unique([orgId, username])
 }
 
 model User {
