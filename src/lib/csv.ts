@@ -3,8 +3,16 @@ import * as XLSX from "xlsx";
 
 export type RawRow = Record<string, string>;
 
-/** Parses a CSV or Excel file buffer into an array of header->value row objects. */
-export function parseSpreadsheet(fileName: string, buffer: ArrayBuffer): RawRow[] {
+/**
+ * Parses a CSV or Excel file buffer into an array of header->value row objects.
+ * Name any date columns in `keepAsWritten`: some ".xls" exports are really text,
+ * and XLSX would otherwise turn their 05-10-2026 into 10 May on its own.
+ */
+export function parseSpreadsheet(
+  fileName: string,
+  buffer: ArrayBuffer,
+  options: { keepAsWritten?: string[] } = {},
+): RawRow[] {
   const lower = fileName.toLowerCase();
 
   if (lower.endsWith(".csv")) {
@@ -28,10 +36,26 @@ export function parseSpreadsheet(fileName: string, buffer: ArrayBuffer): RawRow[
     (row) => row.filter((cell) => cell !== undefined && cell !== "").length >= 2,
   );
 
-  return XLSX.utils.sheet_to_json<RawRow>(sheet, {
-    defval: "",
-    range: headerRowIndex >= 0 ? headerRowIndex : 0,
+  const toRows = (from: XLSX.WorkSheet) =>
+    XLSX.utils.sheet_to_json<RawRow>(from, {
+      defval: "",
+      range: headerRowIndex >= 0 ? headerRowIndex : 0,
+    });
+
+  const rows = toRows(sheet);
+  const keep = options.keepAsWritten?.map((name) => name.toLowerCase());
+  if (!keep?.length) return rows;
+
+  // `raw` only changes text files; real Excel cells come through the same.
+  const written = XLSX.read(buffer, { type: "array", raw: true });
+  const writtenRows = toRows(written.Sheets[written.SheetNames[0]]);
+  rows.forEach((row, i) => {
+    for (const key of Object.keys(row)) {
+      const value = writtenRows[i]?.[key];
+      if (value !== undefined && keep.includes(key.trim().toLowerCase())) row[key] = value;
+    }
   });
+  return rows;
 }
 
 /**

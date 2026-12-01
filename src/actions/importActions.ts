@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import * as XLSX from "xlsx";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { assertRole } from "@/lib/permissions";
 import type { Role } from "@/generated/prisma/client";
 import { parseSpreadsheet, findColumn } from "@/lib/csv";
+import { isBlankDate, parseUploadDate } from "@/lib/uploadDate";
 import { parseOutstandingPdf } from "@/lib/pdfOutstanding";
 import { parseMargOutstandingReport } from "@/lib/margOutstanding";
-import { applyMargOutstandingSnapshot } from "@/lib/outstandingSnapshot";
+import { UPLOAD_NOT_SAVED, applyMargOutstandingSnapshot, replaceOutstanding } from "@/lib/outstandingSnapshot";
 import { parseRegularItemsExcel, parseFastOrderItemsReport } from "@/lib/regularItems";
 import { parseCompanySaleReport } from "@/lib/companySales";
 import { parseStockExpiryReport, stockMatchKey } from "@/lib/stockExpiryReport";
@@ -17,16 +17,6 @@ import type { ActionResult } from "@/actions/employeeActions";
 
 // Telecallers upload the outstanding, stock and rate files, same as the admin.
 const UPLOADERS: Role[] = ["ADMIN", "TELECALLER"];
-
-/** Handles both a typed date string and an Excel serial date number. */
-function parseFlexibleDate(raw: string): Date | undefined {
-  if (/^\d+(\.\d+)?$/.test(raw)) {
-    const parsed = XLSX.SSF.parse_date_code(Number(raw));
-    if (parsed) return new Date(Date.UTC(parsed.y, parsed.m - 1, parsed.d));
-  }
-  const asDate = new Date(raw);
-  return Number.isNaN(asDate.getTime()) ? undefined : asDate;
-}
 
 const STORE_ALIASES = {
   code: ["code", "store code", "id", "store id"],
@@ -208,6 +198,11 @@ export async function importOutstanding(
     outstandingAmount: number;
   }> = [];
 
+  // This upload replaces bills, so a date or amount that cannot be read stops it
+  // rather than saving a wrong or partial list.
+  const unreadable: string[] = [];
+  const toAmount = (raw: string) => Number(raw.replace(/,/g, ""));
+
   if (isPdf) {
     const pdfRows = await parseOutstandingPdf(buffer);
     for (const r of pdfRows) {
@@ -220,7 +215,7 @@ export async function importOutstanding(
       });
     }
   } else {
-    const rows = parseSpreadsheet(file.name, buffer);
+    const rows = parseSpreadsheet(file.name, buffer, { keepAsWritten: OUTSTANDING_ALIASES.invoiceDate });
     for (const row of rows) {
       const code = findColumn(row, OUTSTANDING_ALIASES.code);
       const outstandingRaw = findColumn(row, OUTSTANDING_ALIASES.outstandingAmount);
@@ -229,13 +224,21 @@ export async function importOutstanding(
       const amountRaw = findColumn(row, OUTSTANDING_ALIASES.amount);
       const invoiceNo = findColumn(row, OUTSTANDING_ALIASES.invoiceNo);
       const invoiceDateRaw = findColumn(row, OUTSTANDING_ALIASES.invoiceDate);
+      const invoiceDate = parseUploadDate(invoiceDateRaw);
+      if (!invoiceDate && !isBlankDate(invoiceDateRaw)) {
+        unreadable.push(`bill date "${invoiceDateRaw}" (code ${code})`);
+      }
+      const outstandingAmount = toAmount(outstandingRaw);
+      const amount = amountRaw ? toAmount(amountRaw) : outstandingAmount;
+      if (!Number.isFinite(outstandingAmount)) unreadable.push(`outstanding "${outstandingRaw}" (code ${code})`);
+      else if (!Number.isFinite(amount)) unreadable.push(`bill amount "${amountRaw}" (code ${code})`);
 
       parsedRows.push({
         code,
         invoiceNo,
-        invoiceDate: invoiceDateRaw ? new Date(invoiceDateRaw) : undefined,
-        amount: amountRaw ? Number(amountRaw) : Number(outstandingRaw),
-        outstandingAmount: Number(outstandingRaw),
+        invoiceDate,
+        amount,
+        outstandingAmount,
       });
     }
   }
@@ -243,58 +246,41 @@ export async function importOutstanding(
   if (parsedRows.length === 0) {
     return { ok: false, error: "No outstanding rows could be read from that file." };
   }
-
-  const batch = await db.importBatch.create({
-    data: {
-      orgId: session.orgId,
-      importType: "OUTSTANDING",
-      fileName: file.name,
-      rowCount: 0,
-      uploadedById: session.userId as string,
-    },
-  });
+  if (unreadable.length > 0) {
+    return {
+      ok: false,
+      error:
+        `Nothing was changed. ${unreadable.length} value${unreadable.length === 1 ? "" : "s"} could not be read, ` +
+        `for example ${unreadable.slice(0, 3).join(", ")}. Write dates as day-month-year, like 05-10-2026, ` +
+        `and amounts as numbers, like 1234.50.`,
+    };
+  }
 
   const storeCache = new Map<string, string | null>();
-  const touchedStoreIds = new Set<string>();
-  let imported = 0;
+  const bills: Parameters<typeof replaceOutstanding>[1]["bills"] = [];
 
-  for (const row of parsedRows) {
-    if (!storeCache.has(row.code)) {
-      const store = await db.store.findFirst({ where: { externalCode: row.code } });
-      storeCache.set(row.code, store?.id ?? null);
+  for (const { code, ...bill } of parsedRows) {
+    if (!storeCache.has(code)) {
+      const store = await db.store.findFirst({ where: { externalCode: code } });
+      storeCache.set(code, store?.id ?? null);
     }
-    const storeId = storeCache.get(row.code);
+    const storeId = storeCache.get(code);
     if (!storeId) continue; // no matching store for this code — skip
-    touchedStoreIds.add(storeId);
-    imported += 1;
+    bills.push({ ...bill, storeId });
   }
 
   // Each upload is a fresh "as on <date>" snapshot — replace prior outstanding
   // data only for the stores actually present in this file (a "mixed routes"
   // upload shouldn't wipe out other stores' figures from an earlier upload).
-  if (touchedStoreIds.size > 0) {
-    await db.ledgerEntry.deleteMany({ where: { storeId: { in: [...touchedStoreIds] } } });
-  }
-
-  for (const row of parsedRows) {
-    const storeId = storeCache.get(row.code);
-    if (!storeId) continue;
-
-    await db.ledgerEntry.create({
-      data: {
-        orgId: session.orgId,
-        storeId,
-        invoiceNo: row.invoiceNo,
-        invoiceDate: row.invoiceDate,
-        amount: row.amount,
-        outstandingAmount: row.outstandingAmount,
-        dueDate: undefined,
-        uploadBatchId: batch.id,
-      },
-    });
-  }
-
-  await db.importBatch.update({ where: { id: batch.id }, data: { rowCount: imported } });
+  const saved = await replaceOutstanding(db, {
+    orgId: session.orgId,
+    uploadedById: session.userId as string,
+    fileName: file.name,
+    bills,
+    storeIds: [...new Set(bills.map((b) => b.storeId))],
+  });
+  if (!saved) return { ok: false, error: UPLOAD_NOT_SAVED };
+  const imported = bills.length;
 
   revalidatePath("/team/admin/imports");
 
@@ -520,7 +506,7 @@ export async function importExpiryItems(
   }
 
   const buffer = await file.arrayBuffer();
-  const rows = parseSpreadsheet(file.name, buffer);
+  const rows = parseSpreadsheet(file.name, buffer, { keepAsWritten: EXPIRY_ALIASES.expiryDate });
 
   const parsedRows: Array<{ itemName: string; expiryDate: Date; specialRate?: number }> = [];
   for (const row of rows) {
@@ -528,7 +514,7 @@ export async function importExpiryItems(
     const expiryRaw = findColumn(row, EXPIRY_ALIASES.expiryDate);
     if (!itemName || !expiryRaw) continue;
 
-    const expiryDate = parseFlexibleDate(expiryRaw);
+    const expiryDate = parseUploadDate(expiryRaw, { monthOnly: true });
     if (!expiryDate) continue;
 
     const rateRaw = findColumn(row, EXPIRY_ALIASES.specialRate);

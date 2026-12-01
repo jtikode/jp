@@ -3,6 +3,58 @@ import type { MargOutstandingReport } from "@/lib/margOutstanding";
 
 type OrgDb = ReturnType<typeof getOrgScopedDb>;
 
+export interface NewBill {
+  storeId: string;
+  invoiceNo?: string;
+  invoiceDate?: Date;
+  dueDate?: Date;
+  amount: number;
+  outstandingAmount: number;
+}
+
+export const UPLOAD_NOT_SAVED =
+  "The new outstanding could not be saved, so your old outstanding is unchanged. Please try the upload again.";
+
+/**
+ * Swaps old bills for new ones in a single transaction: if any new bill fails
+ * to save, the old bills stay and no upload is recorded. `storeIds` limits the
+ * replacement to those shops; without it the whole ledger is replaced.
+ * Returns false when nothing was changed.
+ */
+export async function replaceOutstanding(
+  db: OrgDb,
+  opts: { orgId: string; uploadedById: string; fileName: string; bills: NewBill[]; storeIds?: string[] },
+): Promise<boolean> {
+  try {
+    await db.$transaction(
+      async (tx) => {
+        const batch = await tx.importBatch.create({
+          data: {
+            orgId: opts.orgId,
+            importType: "OUTSTANDING",
+            fileName: opts.fileName,
+            rowCount: opts.bills.length,
+            uploadedById: opts.uploadedById,
+          },
+        });
+        await tx.ledgerEntry.deleteMany({
+          where: opts.storeIds ? { storeId: { in: opts.storeIds } } : {},
+        });
+        const data = opts.bills.map((bill) => ({ ...bill, orgId: opts.orgId, uploadBatchId: batch.id }));
+        for (let i = 0; i < data.length; i += 500) {
+          await tx.ledgerEntry.createMany({ data: data.slice(i, i + 500) });
+        }
+      },
+      // A full report is a few thousand bills; the 5-second default is too short.
+      { maxWait: 10_000, timeout: 60_000 },
+    );
+    return true;
+  } catch (error) {
+    console.error("Outstanding upload not saved:", error);
+    return false;
+  }
+}
+
 export interface SnapshotResult {
   ok: boolean;
   error?: string;
@@ -83,34 +135,26 @@ export async function applyMargOutstandingSnapshot(
     createdStores.push({ code, name });
   }
 
-  const batch = await db.importBatch.create({
-    data: {
-      orgId: opts.orgId,
-      importType: "OUTSTANDING",
-      fileName: opts.fileName,
-      rowCount: 0,
-      uploadedById: opts.uploadedById,
-    },
-  });
-
-  const data = report.rows
+  const bills = report.rows
     .filter((r) => storeByCode.has(r.code))
     .map((r) => ({
-      orgId: opts.orgId,
       storeId: storeByCode.get(r.code) as string,
       invoiceNo: r.invoiceNo ?? undefined,
       invoiceDate: r.invoiceDate ?? undefined,
       dueDate: r.dueDate ?? undefined,
       amount: r.billAmount,
       outstandingAmount: r.outstandingAmount,
-      uploadBatchId: batch.id,
     }));
 
-  await db.ledgerEntry.deleteMany({});
-  for (let i = 0; i < data.length; i += 500) {
-    await db.ledgerEntry.createMany({ data: data.slice(i, i + 500) });
+  const saved = await replaceOutstanding(db, {
+    orgId: opts.orgId,
+    uploadedById: opts.uploadedById,
+    fileName: opts.fileName,
+    bills,
+  });
+  if (!saved) {
+    return { ok: false, error: UPLOAD_NOT_SAVED, imported: 0, skippedUnknownCodes, createdStores };
   }
-  await db.importBatch.update({ where: { id: batch.id }, data: { rowCount: data.length } });
 
-  return { ok: true, imported: data.length, skippedUnknownCodes, createdStores };
+  return { ok: true, imported: bills.length, skippedUnknownCodes, createdStores };
 }

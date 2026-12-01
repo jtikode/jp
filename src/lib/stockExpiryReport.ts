@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { parseUploadDate } from "@/lib/uploadDate";
 
 export interface AggregatedStockItem {
   itemName: string;
@@ -19,13 +20,6 @@ export function stockMatchKey(name: string): string {
   return name.toUpperCase().replace(/[.'*,]/g, "").replace(/\s+/g, "");
 }
 
-function parseBatchDate(raw: unknown): Date | undefined {
-  const s = String(raw ?? "").trim();
-  if (!s || /^-+$/.test(s.replace(/\s/g, ""))) return undefined; // "  -   -" = not tracked
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? undefined : d;
-}
-
 /**
  * Parses the owner's warehouse "STOCK REPORT" export (XLS/XLSX — XLSX.read
  * auto-detects the real format from the bytes). One row per batch: a single
@@ -44,10 +38,17 @@ export function parseStockExpiryReport(data: ArrayBuffer): AggregatedStockItem[]
   const workbook = XLSX.read(data, { type: "array" });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "", raw: true });
+  // The same rows with text-file dates left as written (see parseSpreadsheet).
+  const written = XLSX.read(data, { type: "array", raw: true });
+  const writtenRows = XLSX.utils.sheet_to_json<unknown[]>(written.Sheets[written.SheetNames[0]], {
+    header: 1,
+    defval: "",
+    raw: true,
+  });
 
   const byKey = new Map<string, AggregatedStockItem>();
 
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const rawName = row[1];
     const name = typeof rawName === "string" ? rawName.trim() : "";
     if (!name) continue; // title/header rows and the trailing grand-total row
@@ -55,7 +56,7 @@ export function parseStockExpiryReport(data: ArrayBuffer): AggregatedStockItem[]
     const quantity = Number(row[3]);
     if (!Number.isFinite(quantity)) continue;
 
-    const expiryDate = parseBatchDate(row[18]);
+    const expiryDate = parseUploadDate(writtenRows[index]?.[18], { monthOnly: true });
 
     const key = stockMatchKey(name);
     const existing = byKey.get(key);
