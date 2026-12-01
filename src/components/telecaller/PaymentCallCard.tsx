@@ -4,6 +4,7 @@ import { buildTelLink } from "@/lib/waLink";
 import type { StatementLine } from "@/lib/statementMessage";
 import { SendStatementButton } from "@/components/team/SendStatementButton";
 import { storeLabel } from "@/lib/storeLabel";
+import { DueBadge } from "@/components/followup/DueBadge";
 
 interface PaymentCallCardProps {
   id: string;
@@ -12,6 +13,7 @@ interface PaymentCallCardProps {
   address: string;
   phone: string | null;
   outstanding: number;
+  oldestBill: Date | null;
   entries: StatementLine[];
 }
 
@@ -22,6 +24,7 @@ export function PaymentCallCard({
   address,
   phone,
   outstanding,
+  oldestBill,
   entries,
 }: PaymentCallCardProps) {
   return (
@@ -31,6 +34,9 @@ export function PaymentCallCard({
           <div>
             <p className="font-semibold text-slate-900">{storeLabel(name, externalCode)}</p>
             <p className="text-sm text-slate-500">{address}</p>
+            <div className="mt-1">
+              <DueBadge oldestBill={oldestBill} />
+            </div>
           </div>
           <span className="whitespace-nowrap rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">
             ₹{outstanding.toLocaleString("en-IN")} due

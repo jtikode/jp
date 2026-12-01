@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { storeLabel } from "@/lib/storeLabel";
 import { getRouteOutstanding } from "@/lib/routeOutstanding";
+import { DueBadge } from "@/components/followup/DueBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,9 @@ export default async function RouteOutstandingPage({ params }: { params: Promise
                     {p.bills} {p.bills === 1 ? "bill" : "bills"}
                     {p.oldestBill ? ` · oldest ${daysSince(p.oldestBill)} days` : ""}
                   </p>
+                  <div className="mt-1">
+                    <DueBadge oldestBill={p.oldestBill} />
+                  </div>
                 </div>
                 <p className="shrink-0 text-lg font-bold text-red-700">₹{Math.round(p.outstanding).toLocaleString("en-IN")}</p>
               </div>

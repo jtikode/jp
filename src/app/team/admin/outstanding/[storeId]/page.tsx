@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { storeLabel } from "@/lib/storeLabel";
 import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
 import { SendStatementButton } from "@/components/team/SendStatementButton";
+import { FollowUpSection } from "@/components/followup/FollowUpSection";
 
 export default async function StoreOutstandingPage({
   params,
@@ -58,6 +59,8 @@ export default async function StoreOutstandingPage({
           />
         </div>
       </Card>
+
+      <FollowUpSection storeId={storeId} />
 
       <Card className="overflow-x-auto">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

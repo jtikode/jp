@@ -30,6 +30,13 @@ export default async function SalesmanStoresPage() {
     outstandingByStore.map((o) => [o.storeId, Number(o._sum.outstandingAmount ?? 0)]),
   );
 
+  const unpaid = await db.ledgerEntry.groupBy({
+    by: ["storeId"],
+    where: { storeId: { in: stores.map((s) => s.id) }, outstandingAmount: { gt: 0 } },
+    _min: { invoiceDate: true },
+  });
+  const oldestMap = new Map(unpaid.map((u) => [u.storeId, u._min?.invoiceDate?.toISOString() ?? null]));
+
   return (
     <div className="mx-auto max-w-md">
       <h1 className="mb-4 text-xl font-bold text-slate-900">{t(lang, "chemist_list")}</h1>
@@ -44,6 +51,7 @@ export default async function SalesmanStoresPage() {
           latitude: s.latitude,
           longitude: s.longitude,
           outstandingAmount: outstandingMap.get(s.id) ?? 0,
+          oldestBill: oldestMap.get(s.id) ?? null,
         }))}
       />
     </div>

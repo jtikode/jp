@@ -29,6 +29,13 @@ export default async function TelecallerRouteDetailPage({
     outstandingGroups.map((g) => [g.storeId, Number(g._sum.outstandingAmount ?? 0)]),
   );
 
+  const unpaid = await db.ledgerEntry.groupBy({
+    by: ["storeId"],
+    where: { store: { routeId }, outstandingAmount: { gt: 0 } },
+    _min: { invoiceDate: true },
+  });
+  const oldestByStore = new Map(unpaid.map((u) => [u.storeId, u._min?.invoiceDate ?? null]));
+
   return (
     <div className="mx-auto max-w-md space-y-3">
       <Link
@@ -52,6 +59,7 @@ export default async function TelecallerRouteDetailPage({
           address={store.address}
           phone={store.phone}
           outstanding={outstandingByStore.get(store.id)}
+          oldestBill={oldestByStore.get(store.id) ?? null}
         />
       ))}
       {stores.length === 0 && (

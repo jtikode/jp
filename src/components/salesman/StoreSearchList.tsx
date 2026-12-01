@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
 import { storeLabel } from "@/lib/storeLabel";
 import { t, type Lang } from "@/lib/i18n";
+import { DueBadge } from "@/components/followup/DueBadge";
 
 interface StoreItem {
   id: string;
@@ -16,6 +17,7 @@ interface StoreItem {
   latitude?: number | null;
   longitude?: number | null;
   outstandingAmount?: number;
+  oldestBill?: string | null;
 }
 
 export function StoreSearchList({ lang, stores }: { lang: Lang; stores: StoreItem[] }) {
@@ -56,6 +58,11 @@ export function StoreSearchList({ lang, stores }: { lang: Lang; stores: StoreIte
                     <p className="mt-1 text-xs font-semibold text-red-700">
                       {t(lang, "total_outstanding")}: ₹{store.outstandingAmount.toLocaleString("en-IN")}
                     </p>
+                  )}
+                  {(store.outstandingAmount ?? 0) > 0 && (
+                    <div className="mt-1">
+                      <DueBadge oldestBill={store.oldestBill ?? null} />
+                    </div>
                   )}
                 </Link>
                 {located && (

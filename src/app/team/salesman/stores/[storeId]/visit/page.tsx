@@ -3,6 +3,7 @@ import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { VisitForm } from "@/components/forms/VisitForm";
+import { FollowUpSection } from "@/components/followup/FollowUpSection";
 import { storeLabel } from "@/lib/storeLabel";
 import { getLang } from "@/lib/langCookie";
 import { t } from "@/lib/i18n";
@@ -53,6 +54,8 @@ export default async function StoreVisitPage({
           </div>
         )}
       </Card>
+
+      <FollowUpSection storeId={store.id} />
 
       {lastTelecallerLog && (
         <Card className="border-2 border-amber-200 bg-amber-50">

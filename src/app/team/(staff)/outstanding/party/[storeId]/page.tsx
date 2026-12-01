@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { Card } from "@/components/ui/Card";
 import { storeLabel } from "@/lib/storeLabel";
 import { SendStatementButton } from "@/components/team/SendStatementButton";
+import { FollowUpSection } from "@/components/followup/FollowUpSection";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,10 @@ export default async function PartyBillsPage({ params }: { params: Promise<{ sto
         </div>
       </Card>
 
+      <FollowUpSection storeId={storeId} />
+
       <div className="space-y-2">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Bills</h2>
         {entries.map((e) => {
           const isCredit = Number(e.outstandingAmount) < 0;
           const overdue = !isCredit && e.dueDate != null && isPast(e.dueDate);

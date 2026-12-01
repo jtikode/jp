@@ -1,5 +1,16 @@
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 
+// The oldest bill still to be collected per store. Credits are left out, so an
+// old unused credit never makes a party look long overdue.
+async function oldestUnpaidByStore(orgId: string, storeIds: string[]): Promise<Map<string, Date | null>> {
+  const rows = await getOrgScopedDb(orgId).ledgerEntry.groupBy({
+    by: ["storeId"],
+    where: { storeId: { in: storeIds }, outstandingAmount: { gt: 0 } },
+    _min: { invoiceDate: true },
+  });
+  return new Map(rows.map((r) => [r.storeId, r._min?.invoiceDate ?? null]));
+}
+
 export interface PartyOutstanding {
   storeId: string;
   name: string;
@@ -27,15 +38,15 @@ export async function getRouteOutstanding(orgId: string, routeId: string) {
   const storeIds = await storeIdsOfRoute(orgId, routeId);
   if (storeIds.length === 0) return { parties: [] as PartyOutstanding[], total: 0, partyCount: 0 };
 
-  const [stores, sums] = await Promise.all([
+  const [stores, sums, oldest] = await Promise.all([
     db.store.findMany({ where: { id: { in: storeIds } }, select: { id: true, name: true, externalCode: true } }),
     db.ledgerEntry.groupBy({
       by: ["storeId"],
       where: { storeId: { in: storeIds } },
       _sum: { outstandingAmount: true },
       _count: true,
-      _min: { invoiceDate: true },
     }),
+    oldestUnpaidByStore(orgId, storeIds),
   ]);
   const sumByStore = new Map(sums.map((s) => [s.storeId, s]));
 
@@ -50,7 +61,7 @@ export async function getRouteOutstanding(orgId: string, routeId: string) {
       externalCode: s.externalCode,
       outstanding: amount,
       bills: row?._count ?? 0,
-      oldestBill: row?._min.invoiceDate ?? null,
+      oldestBill: oldest.get(s.id) ?? null,
     });
   }
   parties.sort((a, b) => b.outstanding - a.outstanding);
@@ -129,13 +140,15 @@ export async function searchPartyOutstanding(orgId: string, query: string): Prom
   });
   if (stores.length === 0) return [];
 
-  const sums = await db.ledgerEntry.groupBy({
-    by: ["storeId"],
-    where: { storeId: { in: stores.map((s) => s.id) } },
-    _sum: { outstandingAmount: true },
-    _count: true,
-    _min: { invoiceDate: true },
-  });
+  const [sums, oldest] = await Promise.all([
+    db.ledgerEntry.groupBy({
+      by: ["storeId"],
+      where: { storeId: { in: stores.map((s) => s.id) } },
+      _sum: { outstandingAmount: true },
+      _count: true,
+    }),
+    oldestUnpaidByStore(orgId, stores.map((s) => s.id)),
+  ]);
   const sumByStore = new Map(sums.map((s) => [s.storeId, s]));
 
   const results: PartySearchResult[] = [];
@@ -149,7 +162,7 @@ export async function searchPartyOutstanding(orgId: string, query: string): Prom
       externalCode: s.externalCode,
       outstanding: amount,
       bills: row?._count ?? 0,
-      oldestBill: row?._min.invoiceDate ?? null,
+      oldestBill: oldest.get(s.id) ?? null,
       routeName: s.route?.name ?? null,
     });
   }

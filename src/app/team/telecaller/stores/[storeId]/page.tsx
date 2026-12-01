@@ -7,6 +7,7 @@ import { StoreContactForm } from "@/components/telecaller/StoreContactForm";
 import { buildTelLink, buildWhatsAppLink, buildRegularItemsMessage } from "@/lib/waLink";
 import { SendStatementButton } from "@/components/team/SendStatementButton";
 import { storeLabel } from "@/lib/storeLabel";
+import { FollowUpSection } from "@/components/followup/FollowUpSection";
 
 export default async function TelecallerStorePage({
   params,
@@ -79,6 +80,8 @@ export default async function TelecallerStorePage({
           <p className="mt-3 text-sm font-semibold text-amber-700">No mobile number on file yet.</p>
         )}
       </Card>
+
+      <FollowUpSection storeId={store.id} />
 
       <Card>
         <h2 className="mb-1 text-base font-bold text-slate-900">Contact Details</h2>

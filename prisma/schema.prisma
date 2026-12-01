@@ -112,6 +112,7 @@ model Organization {
   orderReminders          OrderReminder[]
   promoClicks             PromoClick[]
   seriesLogins            SeriesLogin[]
+  paymentFollowUps        PaymentFollowUp[]
 }
 
 // A login that may see only the outstanding bills of certain series (the
@@ -307,6 +308,7 @@ model Store {
   orderReminder     OrderReminder?
   fastOrderItems    FastOrderItem[]
   companySales      CompanySale[]
+  paymentFollowUps  PaymentFollowUp[]
 
   @@unique([orgId, externalCode])
   @@unique([orgId, loginCode])
@@ -531,6 +533,35 @@ model PaymentReport {
 
   @@index([orgId, createdAt])
   @@index([storeId])
+}
+
+// One step of chasing a party's payment, as recorded by staff. Append-only, and
+// linked to the shop rather than to bills, so a new outstanding upload never
+// removes the history. The author's name is copied in because a staff login can
+// later be renamed for a new person.
+model PaymentFollowUp {
+  id             String    @id @default(cuid())
+  orgId          String
+  storeId        String
+  userId         String
+  userName       String
+  userRole       String
+  step           String
+  outcome        String
+  note           String?
+  promisedDate   DateTime? @db.Date
+  // Promised amount, or the amount reported as paid, depending on the outcome.
+  amount         Decimal?
+  nextFollowUp   DateTime? @db.Date
+  // The party's outstanding in the app when this was recorded.
+  balanceAtEntry Decimal
+  createdAt      DateTime  @default(now())
+
+  org   Organization @relation(fields: [orgId], references: [id])
+  store Store        @relation(fields: [storeId], references: [id])
+
+  @@index([orgId, createdAt])
+  @@index([storeId, createdAt])
 }
 
 model LedgerEntry {

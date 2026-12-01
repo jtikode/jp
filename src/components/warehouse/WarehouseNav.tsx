@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/team/warehouse", label: "Tasks" },
   { href: "/team/warehouse/stock", label: "Stock Sheet" },
   { href: "/team/outstanding", label: "Outstanding" },
+  { href: "/team/followups", label: "Follow-up" },
   { href: "/team/board", label: "Task Board" },
 ];
 

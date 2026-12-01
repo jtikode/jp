@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { buildTelLink, buildWhatsAppLink } from "@/lib/waLink";
 import { storeLabel } from "@/lib/storeLabel";
+import { DueBadge } from "@/components/followup/DueBadge";
 
 interface StoreCardProps {
   id: string;
@@ -10,9 +11,10 @@ interface StoreCardProps {
   address: string;
   phone: string | null;
   outstanding?: number;
+  oldestBill?: Date | null;
 }
 
-export function StoreCard({ id, name, externalCode, address, phone, outstanding }: StoreCardProps) {
+export function StoreCard({ id, name, externalCode, address, phone, outstanding, oldestBill }: StoreCardProps) {
   return (
     <Card>
       <Link href={`/team/telecaller/stores/${id}`}>
@@ -20,6 +22,11 @@ export function StoreCard({ id, name, externalCode, address, phone, outstanding 
           <div>
             <p className="font-semibold text-slate-900">{storeLabel(name, externalCode)}</p>
             <p className="text-sm text-slate-500">{address}</p>
+            {outstanding != null && outstanding > 0 && (
+              <div className="mt-1">
+                <DueBadge oldestBill={oldestBill ?? null} />
+              </div>
+            )}
           </div>
           {outstanding != null && outstanding > 0 && (
             <span className="whitespace-nowrap rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">

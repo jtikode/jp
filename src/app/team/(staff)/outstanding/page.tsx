@@ -5,6 +5,7 @@ import { getLang } from "@/lib/langCookie";
 import { t } from "@/lib/i18n";
 import { Card } from "@/components/ui/Card";
 import { storeLabel } from "@/lib/storeLabel";
+import { DueBadge } from "@/components/followup/DueBadge";
 import { getAllRouteTotals, searchPartyOutstanding, type RouteTotal } from "@/lib/routeOutstanding";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,9 @@ export default async function SalesmanOutstandingPage({ searchParams }: { search
     <div className="mx-auto max-w-md space-y-4">
       <Card>
         <h1 className="text-xl font-bold text-slate-900">{t(lang, "nav_outstanding")}</h1>
+        <Link href="/team/followups" className="mt-1 inline-block text-sm font-semibold text-blue-700 hover:underline">
+          Payment follow-up chart →
+        </Link>
         <form method="get" className="mt-3 flex gap-2">
           <input
             name="q"
@@ -88,6 +92,9 @@ export default async function SalesmanOutstandingPage({ searchParams }: { search
                     <p className="text-xs text-slate-500">
                       {p.routeName ?? "No route"} · {p.bills} {p.bills === 1 ? "bill" : "bills"}
                     </p>
+                    <div className="mt-1">
+                      <DueBadge oldestBill={p.oldestBill} />
+                    </div>
                   </div>
                   <p className="shrink-0 text-lg font-bold text-red-700">₹{Math.round(p.outstanding).toLocaleString("en-IN")}</p>
                 </div>

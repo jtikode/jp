@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { getTelecallerStores } from "@/lib/telecallerStores";
 import { Card } from "@/components/ui/Card";
 import { PaymentCallCard } from "@/components/telecaller/PaymentCallCard";
+import { oldestUnpaidBill } from "@/lib/dueAge";
 
 export default async function TelecallerPaymentsPage() {
   const session = await getSession();
@@ -61,6 +62,7 @@ export default async function TelecallerPaymentsPage() {
           address={store.address}
           phone={store.phone}
           outstanding={outstanding}
+          oldestBill={oldestUnpaidBill(entries)}
           entries={entries.map((e) => ({
             invoiceNo: e.invoiceNo,
             invoiceDate: e.invoiceDate,

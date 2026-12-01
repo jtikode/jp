@@ -41,6 +41,7 @@ const TENANT_MODELS = new Set([
   "fastOrderItem",
   "companySale",
   "seriesLogin",
+  "paymentFollowUp",
 ]);
 
 const WHERE_SCOPED_OPERATIONS = new Set([
