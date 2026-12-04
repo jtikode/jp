@@ -18,6 +18,8 @@ import { getUnifiedRecords } from "@/lib/adminRecords";
 import { ExportExcelButton } from "@/components/ui/ExportExcelButton";
 import { LoginActivitySections } from "@/components/admin/LoginActivitySections";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
+import { BusinessLineOutstanding } from "@/components/admin/BusinessLineOutstanding";
+import { BusinessPicture } from "@/components/admin/BusinessPicture";
 import { storeLabel } from "@/lib/storeLabel";
 
 const RANGES = [
@@ -28,6 +30,32 @@ const RANGES = [
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
+const VIEWS = [
+  { key: "daily", label: "Daily", href: "/team/admin/dashboard" },
+  { key: "picture", label: "Business picture", href: "/team/admin/dashboard?view=picture" },
+] as const;
+
+function DashboardTabs({ active }: { active: (typeof VIEWS)[number]["key"] }) {
+  return (
+    <nav className="flex gap-1 rounded-xl bg-slate-100 p-1" aria-label="Dashboard view">
+      {VIEWS.map((v) => (
+        <Link
+          key={v.key}
+          href={v.href}
+          aria-current={active === v.key ? "page" : undefined}
+          className={
+            active === v.key
+              ? "flex-1 rounded-lg bg-white px-4 py-2 text-center text-sm font-semibold text-slate-900 shadow-sm"
+              : "flex-1 rounded-lg px-4 py-2 text-center text-sm font-semibold text-slate-500 hover:text-slate-800"
+          }
+        >
+          {v.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default async function AdminDashboardPage({
   searchParams,
 }: {
@@ -36,6 +64,16 @@ export default async function AdminDashboardPage({
   const session = await requireRole(["ADMIN"]);
   const db = getOrgScopedDb(session.orgId);
   const params = await searchParams;
+  if (params.view === "picture") {
+    return (
+      <div className="mx-auto max-w-6xl space-y-6">
+        <DashboardTabs active="picture" />
+        <Suspense fallback={<Card><p className="text-sm text-slate-500">Loading the business picture...</p></Card>}>
+          <BusinessPicture orgId={session.orgId} />
+        </Suspense>
+      </div>
+    );
+  }
   const today = new Date();
   const monthStart = getStartOfIstMonthUtc(today);
   const monthEnd = getEndOfIstMonthUtc(today);
@@ -112,6 +150,7 @@ export default async function AdminDashboardPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <DashboardTabs active="daily" />
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-900">Orders Received on the App</h2>
@@ -149,6 +188,10 @@ export default async function AdminDashboardPage({
           </p>
         )}
       </Card>
+
+      <Suspense fallback={<Card><p className="text-sm text-slate-500">Loading outstanding by business...</p></Card>}>
+        <BusinessLineOutstanding orgId={session.orgId} />
+      </Suspense>
 
       <Card className="overflow-x-auto">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
