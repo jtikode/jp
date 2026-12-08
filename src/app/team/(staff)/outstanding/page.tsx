@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { getLang } from "@/lib/langCookie";
 import { t } from "@/lib/i18n";
 import { Card } from "@/components/ui/Card";
@@ -34,8 +34,8 @@ function RouteRow({ route }: { route: RouteTotal }) {
 export default async function SalesmanOutstandingPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;
   const query = (q ?? "").trim();
-  const session = await getSession();
-  const orgId = session.orgId as string;
+  const session = await requireRole(["ADMIN", "SALESMAN", "TELECALLER", "WAREHOUSE"]);
+  const orgId = session.orgId;
   const lang = await getLang();
   const db = getOrgScopedDb(orgId);
 

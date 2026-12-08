@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { assertRole } from "@/lib/permissions";
+import { getIstDateParts, getIstNow } from "@/lib/istTime";
 
 // A real visit photo isn't possible for a retroactively-entered day, so every
 // backfilled Visit row uses this 1x1 pixel in place of one — schema requires
@@ -26,6 +27,18 @@ export async function saveBackfillEntries(
 
   const store = await db.store.findUnique({ where: { id: storeId } });
   if (!store) return { ok: false, error: "Store not found." };
+
+  // Only the July catch-up month the screen offers, never other or future dates.
+  const { year } = getIstDateParts(new Date());
+  const allowedDate = new RegExp(`^${year}-07-(0[1-9]|[12][0-9]|3[01])$`);
+  const isAmount = (n: number | undefined) => n == null || (Number.isFinite(n) && n >= 0);
+  const today = getIstNow(new Date()).dateKey;
+  if (
+    entries.length > 31 ||
+    entries.some((e) => !allowedDate.test(e.date) || e.date > today || !isAmount(e.orderAmount) || !isAmount(e.collectionAmount))
+  ) {
+    return { ok: false, error: "Only July entries can be saved here." };
+  }
 
   const latitude = store.latitude ?? 0;
   const longitude = store.longitude ?? 0;

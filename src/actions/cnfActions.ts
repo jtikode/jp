@@ -59,7 +59,7 @@ export async function placeCnfOrder(
   const db = getOrgScopedDb(me.orgId);
 
   if (clientRequestId) {
-    const dup = await db.order.findFirst({ where: { clientRequestId } });
+    const dup = await db.order.findFirst({ where: { clientRequestId, storeId: me.storeId } });
     if (dup) return { ok: true, orderId: dup.id, orderNumber: dup.orderNumber };
   }
 
@@ -107,7 +107,7 @@ export async function placeCnfOrder(
     });
   } catch (err) {
     if (clientRequestId && err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      const dup = await db.order.findFirst({ where: { clientRequestId } });
+      const dup = await db.order.findFirst({ where: { clientRequestId, storeId: me.storeId } });
       if (dup) return { ok: true, orderId: dup.id, orderNumber: dup.orderNumber };
     }
     throw err;

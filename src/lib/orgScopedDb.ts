@@ -66,6 +66,8 @@ const WHERE_SCOPED_OPERATIONS = new Set([
 // any of the ~150 call sites across the app becomes impossible by
 // construction instead of relying on each site to remember it by hand.
 export function getOrgScopedDb(orgId: string) {
+  // Prisma ignores `orgId: undefined`, which would silently remove the filter.
+  if (!orgId) throw new Error("Not authorized.");
   return db.$extends({
     name: "orgScoped",
     query: {

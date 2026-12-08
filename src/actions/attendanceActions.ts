@@ -13,6 +13,10 @@ export async function markAttendance(
   const session = await assertRole(["SALESMAN"]);
   const db = getOrgScopedDb(session.orgId);
 
+  if (routeId && !(await db.route.findFirst({ where: { id: routeId }, select: { id: true } }))) {
+    return { ok: false, error: "That route was not found." };
+  }
+
   const date = getStartOfIstDayUtc();
   const userId = session.userId as string;
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { storeLabel } from "@/lib/storeLabel";
 import { getRouteOutstanding } from "@/lib/routeOutstanding";
@@ -16,8 +16,8 @@ function daysSince(d: Date): number {
 // Party-wise outstanding for any route (own or not).
 export default async function RouteOutstandingPage({ params }: { params: Promise<{ routeId: string }> }) {
   const { routeId } = await params;
-  const session = await getSession();
-  const orgId = session.orgId as string;
+  const session = await requireRole(["ADMIN", "SALESMAN", "TELECALLER", "WAREHOUSE"]);
+  const orgId = session.orgId;
   const db = getOrgScopedDb(orgId);
 
   const [route, mine] = await Promise.all([

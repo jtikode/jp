@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { assertStoreSession } from "@/lib/retailerPermissions";
+import { assertOwnStoreSession } from "@/lib/retailerPermissions";
 
 export interface OrderGiverState {
   ok: boolean;
@@ -11,14 +11,14 @@ export interface OrderGiverState {
 }
 
 const schema = z.object({
-  orderGiverWhatsapp: z.string().trim().min(10, "Enter a valid WhatsApp number."),
+  orderGiverWhatsapp: z.string().trim().regex(/^\+?[0-9 ()-]{10,20}$/, "Enter a valid WhatsApp number."),
 });
 
 export async function saveOrderGiverWhatsapp(
   _prev: OrderGiverState,
   formData: FormData,
 ): Promise<OrderGiverState> {
-  const session = await assertStoreSession();
+  const session = await assertOwnStoreSession();
   const parsed = schema.safeParse({ orderGiverWhatsapp: formData.get("orderGiverWhatsapp") });
 
   if (!parsed.success) {

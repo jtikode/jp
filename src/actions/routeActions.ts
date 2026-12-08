@@ -43,6 +43,14 @@ export async function assignRoute(_prevState: ActionResult | null, formData: For
     return { ok: false, error: "Please choose both an employee and a route." };
   }
 
+  const [user, route] = await Promise.all([
+    db.user.findFirst({ where: { id: parsed.data.userId }, select: { id: true } }),
+    db.route.findFirst({ where: { id: parsed.data.routeId }, select: { id: true } }),
+  ]);
+  if (!user || !route) {
+    return { ok: false, error: "That employee or route was not found." };
+  }
+
   const existing = await db.routeAssignment.findUnique({
     where: { userId_routeId: parsed.data },
   });

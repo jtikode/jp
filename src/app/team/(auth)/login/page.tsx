@@ -92,13 +92,6 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>
-
-        <p className="mt-4 text-center text-sm text-slate-500">
-          New business?{" "}
-          <a href="/team/signup" className="font-medium text-slate-700 underline">
-            Create an account
-          </a>
-        </p>
       </Card>
     </div>
   );

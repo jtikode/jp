@@ -1,5 +1,6 @@
 import { getIronSession, unsealData, sealData, type IronSession } from "iron-session";
 import { cookies, headers } from "next/headers";
+import { db } from "@/lib/db";
 
 export interface RetailerSessionData {
   storeId?: string;
@@ -9,6 +10,27 @@ export interface RetailerSessionData {
   // behalf from the team area; a real retailer login never carries these.
   bookedBy?: string;
   bookedByRole?: string;
+  bookedByUserId?: string;
+  bookedAt?: number;
+}
+
+const BOOKING_TTL_MS = 4 * 60 * 60 * 1000;
+
+/** A booking session is only good while the employee behind it still may book. */
+async function isBookingStillAllowed(data: RetailerSessionData): Promise<boolean> {
+  if (!data.bookedByUserId || !data.bookedAt || !data.storeId || !data.orgId) return false;
+  if (Date.now() - data.bookedAt > BOOKING_TTL_MS) return false;
+  const [user, store] = await Promise.all([
+    db.user.findFirst({
+      where: { id: data.bookedByUserId, orgId: data.orgId, active: true },
+      select: { role: true, canOrderRetail: true, canOrderDistributor: true },
+    }),
+    db.store.findFirst({ where: { id: data.storeId, orgId: data.orgId }, select: { distributorRatePercent: true } }),
+  ]);
+  if (!user || !store) return false;
+  if (user.role === "ADMIN") return true;
+  if (user.role !== "SALESMAN") return false;
+  return Number(store.distributorRatePercent ?? 0) > 0 ? user.canOrderDistributor : user.canOrderRetail;
 }
 
 const retailerSessionOptions = {
@@ -59,5 +81,12 @@ export async function getRetailerSession(): Promise<IronSession<RetailerSessionD
   }
 
   const cookieStore = await cookies();
-  return getIronSession<RetailerSessionData>(cookieStore, retailerSessionOptions);
+  const session = await getIronSession<RetailerSessionData>(cookieStore, retailerSessionOptions);
+  if (session.bookedBy && !(await isBookingStillAllowed(session))) {
+    // Treated as signed out. The shop fields are cleared for this request only.
+    delete session.storeId;
+    delete session.orgId;
+    delete session.storeName;
+  }
+  return session;
 }

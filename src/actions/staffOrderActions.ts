@@ -91,6 +91,8 @@ export async function startOrderingForParty(storeId: string): Promise<{ ok: bool
   session.storeName = store.name;
   session.bookedBy = me.name ?? "Staff";
   session.bookedByRole = me.role;
+  session.bookedByUserId = me.userId;
+  session.bookedAt = Date.now();
   await session.save();
   return { ok: true };
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { storeLabel } from "@/lib/storeLabel";
 import { SendStatementButton } from "@/components/team/SendStatementButton";
@@ -25,8 +25,8 @@ function formatDate(d: Date): string {
 // dues, not only those on their own routes.
 export default async function PartyBillsPage({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
-  const session = await getSession();
-  const db = getOrgScopedDb(session.orgId as string);
+  const session = await requireRole(["ADMIN", "SALESMAN", "TELECALLER", "WAREHOUSE"]);
+  const db = getOrgScopedDb(session.orgId);
 
   const [store, entries] = await Promise.all([
     db.store.findUnique({

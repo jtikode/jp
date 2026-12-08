@@ -10,7 +10,7 @@ let cachedOrgId: Promise<string> | null = null;
 export function getDefaultOrgId(): Promise<string> {
   if (!cachedOrgId) {
     cachedOrgId = db.organization
-      .findFirstOrThrow({ where: { active: true }, select: { id: true } })
+      .findFirstOrThrow({ where: { slug: "jptraders", active: true }, select: { id: true } })
       .then((org) => org.id);
     // A failed lookup must not be cached — let the next call retry.
     cachedOrgId.catch(() => {

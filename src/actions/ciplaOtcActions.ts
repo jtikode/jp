@@ -138,11 +138,6 @@ export async function placeCiplaOtcOrder(
 
   const db = getOrgScopedDb(me.orgId);
 
-  if (clientRequestId) {
-    const dup = await db.order.findFirst({ where: { clientRequestId } });
-    if (dup) return { ok: true, orderId: dup.id, orderNumber: dup.orderNumber };
-  }
-
   let storeId: string;
   if (me.kind === "retailer") {
     storeId = me.storeId;
@@ -151,6 +146,10 @@ export async function placeCiplaOtcOrder(
     const store = await db.store.findFirst({ where: { id: parsed.data.storeId }, select: { id: true } });
     if (!store) return { ok: false, error: "That retailer was not found." };
     storeId = store.id;
+  }
+  if (clientRequestId) {
+    const dup = await db.order.findFirst({ where: { clientRequestId, storeId } });
+    if (dup) return { ok: true, orderId: dup.id, orderNumber: dup.orderNumber };
   }
   const store = await db.store.findUnique({
     where: { id: storeId },
@@ -162,6 +161,10 @@ export async function placeCiplaOtcOrder(
   const sheet = currentOtcSheet();
   const result = evaluateCart(sheet, lines);
   if (result.lines.length === 0) return { ok: false, error: "None of the items in your cart are on the current rate sheet." };
+
+  if (result.lines.some((l) => l.option && !findSku(sheet, l.skuId)?.sku.options?.includes(l.option))) {
+    return { ok: false, error: "Your cart has an option that is not on the current rate sheet. Please add the item again." };
+  }
 
   const orderLines: {
     productId: string;
@@ -222,7 +225,7 @@ export async function placeCiplaOtcOrder(
     });
   } catch (err) {
     if (clientRequestId && err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      const dup = await db.order.findFirst({ where: { clientRequestId } });
+      const dup = await db.order.findFirst({ where: { clientRequestId, storeId } });
       if (dup) return { ok: true, orderId: dup.id, orderNumber: dup.orderNumber };
     }
     throw err;

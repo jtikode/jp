@@ -10,7 +10,10 @@ async function main() {
   const orgName = "J.P. Traders";
   const orgSlug = "jptraders";
   const adminUsername = "admin";
-  const adminPassword = "changeme123";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "";
+  if (adminPassword.length < 10) {
+    throw new Error("Set SEED_ADMIN_PASSWORD (at least 10 characters) before seeding.");
+  }
 
   const org = await db.organization.upsert({
     where: { slug: orgSlug },
@@ -36,8 +39,7 @@ async function main() {
     },
   });
 
-  console.log(`Seeded admin user -> business code: "${orgSlug}", username: "${adminUsername}", password: "${adminPassword}"`);
-  console.log("Change this password (or create a new admin) before going live.");
+  console.log(`Seeded admin user -> business code: "${orgSlug}", username: "${adminUsername}"`);
 }
 
 main()

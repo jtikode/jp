@@ -62,7 +62,7 @@ export async function placeOrder(
   // its stable clientRequestId and hand back the original order instead of
   // creating a duplicate.
   if (clientRequestId) {
-    const existing = await db.order.findFirst({ where: { clientRequestId } });
+    const existing = await db.order.findFirst({ where: { clientRequestId, storeId: session.storeId } });
     if (existing) return { ok: true, orderId: existing.id };
   }
 
@@ -228,7 +228,7 @@ export async function placeOrder(
     rates.special && specialLines > 0
       ? `GOLD RATE on ${specialLines} item${specialLines === 1 ? "" : "s"}`
       : undefined;
-  const finalNotes = [rateNote, bookedNote, notes?.trim(), ...offerRemarks].filter(Boolean).join("\n") || undefined;
+  const finalNotes = [rateNote, bookedNote, notes?.trim().slice(0, 500), ...offerRemarks].filter(Boolean).join("\n") || undefined;
 
   // Safety net for a double tap or a quick resend that arrives with its own
   // request id: an identical basket from the same shop in the last 90 seconds
@@ -268,7 +268,7 @@ export async function placeOrder(
     // same time — the unique constraint caught what the earlier findFirst
     // check couldn't. Whichever won, return its order rather than erroring.
     if (clientRequestId && err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      const existing = await db.order.findFirst({ where: { clientRequestId } });
+      const existing = await db.order.findFirst({ where: { clientRequestId, storeId: session.storeId } });
       if (existing) return { ok: true, orderId: existing.id };
     }
     throw err;

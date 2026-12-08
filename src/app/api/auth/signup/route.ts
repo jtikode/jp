@@ -6,6 +6,11 @@ import { signupSchema } from "@/lib/validators";
 import { ROLE_HOME } from "@/lib/permissions";
 
 export async function POST(request: Request) {
+  // This app serves one business. Open sign-up only while deliberately adding one.
+  if (process.env.ALLOW_SIGNUP !== "true") {
+    return NextResponse.json({ error: "Sign up is closed." }, { status: 403 });
+  }
+
   const body = await request.json();
   const parsed = signupSchema.safeParse(body);
 

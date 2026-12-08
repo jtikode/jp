@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth";
 import { getClientIp } from "@/lib/requestInfo";
+import { clearFailures, isLocked, loginLimits, recordFailure, TOO_MANY_ATTEMPTS } from "@/lib/loginLimiter";
 
 export type RetailerLoginResult =
   | { ok: true; store: { id: string; name: string }; orgId: string }
@@ -14,6 +15,9 @@ export async function authenticateRetailer(
 ): Promise<RetailerLoginResult> {
   const { businessCode, loginId, pin } = input;
 
+  const limits = loginLimits("shop", loginId, getClientIp(request));
+  if (isLocked(limits)) return { ok: false, error: TOO_MANY_ATTEMPTS, status: 429 };
+
   const org = await db.organization.findUnique({ where: { slug: businessCode.trim().toLowerCase() } });
   if (!org || !org.active) return { ok: false, error: "Invalid business code.", status: 401 };
 
@@ -23,12 +27,12 @@ export async function authenticateRetailer(
   const store = await db.store.findFirst({
     where: { orgId: org.id, OR: [{ loginCode: loginId.trim() }, { phone: loginId.trim() }] },
   });
-  if (!store || !store.pinHash) {
-    return { ok: false, error: "No activated shop account found for that Login Id.", status: 401 };
+  // One message for both cases, so the reply does not reveal which IDs exist.
+  if (!store || !store.pinHash || !(await verifyPassword(pin, store.pinHash))) {
+    recordFailure(limits);
+    return { ok: false, error: "Invalid Login Id or Password.", status: 401 };
   }
-
-  const valid = await verifyPassword(pin, store.pinHash);
-  if (!valid) return { ok: false, error: "Invalid Login Id or Password.", status: 401 };
+  clearFailures(limits[0].key);
 
   await db.store.update({ where: { id: store.id }, data: { lastLoginAt: new Date() } });
   await db.loginEvent.create({

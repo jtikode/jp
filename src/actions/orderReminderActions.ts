@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { assertStoreSession } from "@/lib/retailerPermissions";
+import { assertOwnStoreSession } from "@/lib/retailerPermissions";
 
 export interface SetOrderReminderState {
   ok: boolean;
@@ -13,7 +13,7 @@ export async function setOrderReminder(
   _prev: SetOrderReminderState | null,
   formData: FormData,
 ): Promise<SetOrderReminderState> {
-  const session = await assertStoreSession();
+  const session = await assertOwnStoreSession();
   const db = getOrgScopedDb(session.orgId);
 
   const dayOfWeek = Number(formData.get("dayOfWeek"));
@@ -40,7 +40,7 @@ export async function setOrderReminder(
 }
 
 export async function disableOrderReminder(): Promise<void> {
-  const session = await assertStoreSession();
+  const session = await assertOwnStoreSession();
   const db = getOrgScopedDb(session.orgId);
 
   await db.orderReminder.updateMany({

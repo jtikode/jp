@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getIronSession } from "iron-session";
 import type { SessionData } from "@/lib/session";
 import type { RetailerSessionData } from "@/lib/retailerSession";
-import { ROLE_HOME } from "@/lib/permissions";
+import { ROLE_HOME } from "@/lib/roleHome";
 
 const sessionOptions = {
   password: process.env.SESSION_SECRET as string,
@@ -38,10 +38,14 @@ const ROLE_PREFIX: Record<string, string> = {
 // Team pages that don't require a staff session to reach.
 const TEAM_PUBLIC_PATHS = ["/team/login", "/team/signup"];
 
-// Public shop pages — no retailer session required to reach these.
-const SHOP_PUBLIC_PATHS = ["/shop/login", "/shop/register"];
+// Staff pages shared by every role: any signed-in employee may open them.
+const TEAM_SHARED_PREFIXES = ["/team/outstanding", "/team/board", "/team/followups", "/team/order"];
 
-export async function middleware(request: NextRequest) {
+// Public shop pages — no retailer session required to reach these. /shop/p/ is
+// the product page that gets shared as a link.
+const SHOP_PUBLIC_PATHS = ["/shop/login", "/shop/register", "/shop/p/"];
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // cipla.jpkop.in serves the Cipla OTC booking portal: its root, /login and
@@ -88,7 +92,8 @@ export async function middleware(request: NextRequest) {
   const matchedPrefix = Object.keys(ROLE_PREFIX).find((prefix) =>
     pathname.startsWith(prefix),
   );
-  if (!matchedPrefix) {
+  const isShared = TEAM_SHARED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (!matchedPrefix && !isShared) {
     return NextResponse.next();
   }
 
@@ -104,7 +109,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (session.role !== ROLE_PREFIX[matchedPrefix]) {
+  if (matchedPrefix && session.role !== ROLE_PREFIX[matchedPrefix]) {
     const homeUrl = new URL(ROLE_HOME[session.role], request.url);
     return NextResponse.redirect(homeUrl);
   }

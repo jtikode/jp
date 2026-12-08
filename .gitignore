@@ -56,3 +56,18 @@ next-env.d.ts
 /.agents
 /.windsurf
 skills-lock.json
+
+# Private files that must never be committed (the repo has been public).
+*.keystore
+*.jks
+*password*.txt
+*BACKUP*.json
+/*.csv
+/*.xlsx
+/*.xls
+/*.pdf
+/*.png
+/Credit-Parties*
+/Security-Audit*.md
+src/data/creditMapPins.json
+

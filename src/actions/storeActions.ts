@@ -90,6 +90,14 @@ export async function assignStoreToRoute(
   const session = await assertRole(["ADMIN"]);
   const db = getOrgScopedDb(session.orgId);
 
+  const [route, store] = await Promise.all([
+    db.route.findFirst({ where: { id: routeId }, select: { id: true } }),
+    db.store.findFirst({ where: { id: storeId }, select: { id: true } }),
+  ]);
+  if (!route || !store) {
+    return { ok: false, error: "That route or store was not found." };
+  }
+
   const existing = await db.routeStore.findUnique({
     where: { routeId_storeId: { routeId, storeId } },
   });
@@ -133,6 +141,13 @@ export async function assignMultipleStoresToRoute(
 
   if (storeIds.length === 0) {
     return { ok: false, error: "Choose at least one store." };
+  }
+  const [route, known] = await Promise.all([
+    db.route.findFirst({ where: { id: routeId }, select: { id: true } }),
+    db.store.count({ where: { id: { in: storeIds } } }),
+  ]);
+  if (!route || known !== new Set(storeIds).size) {
+    return { ok: false, error: "That route or store was not found." };
   }
 
   const existing = await db.routeStore.findMany({

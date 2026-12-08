@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { assertRole } from "@/lib/permissions";
-import { assertStoreSession } from "@/lib/retailerPermissions";
+import { assertOwnStoreSession } from "@/lib/retailerPermissions";
 
 const MAX_INVOICES = 60;
 const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
@@ -18,7 +18,7 @@ export async function reportPayment(
   invoiceNos: string[],
   utr?: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await assertStoreSession();
+  const session = await assertOwnStoreSession();
   const db = getOrgScopedDb(session.orgId);
 
   const rounded = Math.round(Number(amount) * 100) / 100;

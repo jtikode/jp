@@ -5,6 +5,7 @@ import { verifyPassword } from "@/lib/auth";
 import { getSession } from "@/lib/session";
 import { ROLE_HOME } from "@/lib/permissions";
 import { getClientIp } from "@/lib/requestInfo";
+import { clearFailures, isLocked, loginLimits, recordFailure, TOO_MANY_ATTEMPTS } from "@/lib/loginLimiter";
 
 const loginSchema = z.object({
   businessCode: z.string().min(1),
@@ -25,6 +26,11 @@ export async function POST(request: Request) {
 
   const { businessCode, username, password } = parsed.data;
 
+  const limits = loginLimits("staff", `${businessCode}/${username}`, getClientIp(request));
+  if (isLocked(limits)) {
+    return NextResponse.json({ error: TOO_MANY_ATTEMPTS }, { status: 429 });
+  }
+
   const org = await db.organization.findUnique({
     where: { slug: businessCode.trim().toLowerCase() },
   });
@@ -37,14 +43,11 @@ export async function POST(request: Request) {
     where: { orgId_username: { orgId: org.id, username } },
   });
 
-  if (!user || !user.active) {
+  if (!user || !user.active || !(await verifyPassword(password, user.passwordHash))) {
+    recordFailure(limits);
     return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
   }
-
-  const valid = await verifyPassword(password, user.passwordHash);
-  if (!valid) {
-    return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
-  }
+  clearFailures(limits[0].key);
 
   await db.loginEvent.create({
     data: {

@@ -66,17 +66,19 @@ async function attemptSend(params: {
 }): Promise<void> {
   if (!resend) throw new Error("RESEND_API_KEY is not configured — order notification email cannot be sent.");
 
+  const esc = (value: string) =>
+    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const isRepeatOrderToday = (params.ordersTodayCount ?? 1) > 1;
   const repeatBanner = isRepeatOrderToday
     ? `<p style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;font-weight:bold;margin:0 0 12px;">
-        ⚠️ This is order #${params.ordersTodayCount} from ${params.storeName} today. Check with billing before invoicing separately.
+        ⚠️ This is order #${params.ordersTodayCount} from ${esc(params.storeName)} today. Check with billing before invoicing separately.
       </p>`
     : "";
 
   const rows = params.lines
     .map(
       (l) =>
-        `<tr${l.gold ? ' style="background:#fde047;"' : ""}><td style="padding:4px 8px;border-bottom:1px solid #e2e8f0;">${l.gold ? `<span style="background:#78350f;color:#fef08a;font-size:11px;font-weight:bold;border-radius:4px;padding:1px 5px;">&#9733; GOLD RATE</span> ` : ""}${l.productName}${l.scheme ? `<br/><span style="color:#b45309;font-size:12px;font-weight:bold;">Scheme: ${l.scheme}</span>` : ""}</td><td style="padding:4px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${l.quantity}</td><td style="padding:4px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">₹${l.unitPrice.toLocaleString("en-IN")}</td><td style="padding:4px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">₹${l.lineTotal.toLocaleString("en-IN")}</td></tr>`,
+        `<tr${l.gold ? ' style="background:#fde047;"' : ""}><td style="padding:4px 8px;border-bottom:1px solid #e2e8f0;">${l.gold ? `<span style="background:#78350f;color:#fef08a;font-size:11px;font-weight:bold;border-radius:4px;padding:1px 5px;">&#9733; GOLD RATE</span> ` : ""}${esc(l.productName)}${l.scheme ? `<br/><span style="color:#b45309;font-size:12px;font-weight:bold;">Scheme: ${esc(l.scheme)}</span>` : ""}</td><td style="padding:4px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${l.quantity}</td><td style="padding:4px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">₹${l.unitPrice.toLocaleString("en-IN")}</td><td style="padding:4px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">₹${l.lineTotal.toLocaleString("en-IN")}</td></tr>`,
     )
     .join("");
 
@@ -97,11 +99,11 @@ async function attemptSend(params: {
     <div style="${isGold ? "background:#fcd34d;padding:14px;border-radius:10px;" : ""}">
     <div style="font-family:Arial,sans-serif;max-width:480px;${isGold ? "background:#fef3c7;border:2px solid #d97706;border-radius:8px;padding:12px;" : ""}">
       ${goldBanner}
-      <h2 style="margin-bottom:4px;">New order from ${params.storeName}${params.storeCode ? ` (${params.storeCode})` : ""}</h2>
+      <h2 style="margin-bottom:4px;">New order from ${esc(params.storeName)}${params.storeCode ? ` (${esc(params.storeCode)})` : ""}</h2>
       <p style="color:#64748b;margin-top:0;">Order #${params.orderNumber}</p>
       ${repeatBanner}
-      ${params.storeAddress ? `<p style="color:#475569;"><strong>Address:</strong> ${params.storeAddress}</p>` : ""}
-      ${params.orderGiverWhatsapp ? `<p style="color:#475569;"><strong>Ordered by (WhatsApp):</strong> ${params.orderGiverWhatsapp}</p>` : ""}
+      ${params.storeAddress ? `<p style="color:#475569;"><strong>Address:</strong> ${esc(params.storeAddress)}</p>` : ""}
+      ${params.orderGiverWhatsapp ? `<p style="color:#475569;"><strong>Ordered by (WhatsApp):</strong> ${esc(params.orderGiverWhatsapp)}</p>` : ""}
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
         <thead>
           <tr style="background:#f1f5f9;text-align:left;">
@@ -116,7 +118,7 @@ async function attemptSend(params: {
       <p style="font-size:16px;font-weight:bold;margin-top:12px;">
         Total: ₹${params.totalAmount.toLocaleString("en-IN")}
       </p>
-      ${params.notes ? `<p style="color:#475569;"><strong>Notes:</strong> ${params.notes}</p>` : ""}
+      ${params.notes ? `<p style="color:#475569;"><strong>Notes:</strong> ${esc(params.notes).replace(/\n/g, "<br/>")}</p>` : ""}
     </div>
     </div>
   `;
