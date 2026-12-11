@@ -1,4 +1,3 @@
-import { unstable_cache } from "next/cache";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 
 export interface CatalogProduct {
@@ -30,8 +29,9 @@ export interface CatalogProduct {
 // re-reads Product.price fresh from the database at submit time, so a
 // price shown here being up to a minute stale can never change what a
 // retailer is actually charged.
-const getCachedActiveCatalog = unstable_cache(
-  async (orgId: string): Promise<CatalogProduct[]> => {
+// Not unstable_cache: the catalog (8,000+ items) is over Next's 2 MB data-cache
+// limit, so Next silently refused to store it and every page refetched it.
+async function loadActiveCatalog(orgId: string): Promise<CatalogProduct[]> {
     const db = getOrgScopedDb(orgId);
     const products = await db.product.findMany({
       where: { active: true },
@@ -68,25 +68,38 @@ const getCachedActiveCatalog = unstable_cache(
       nearestExpiry: p.nearestExpiry != null ? p.nearestExpiry.toISOString() : null,
       stock: p.stock,
     }));
-  },
-  ["active-catalog"],
-  { revalidate: 60 },
-);
+}
 
-// unstable_cache hands back a freshly JSON-parsed copy of the whole catalog on
-// every call, which adds up when hundreds of retailers hit search at once.
-// The catalog is read-only to every caller, so one in-process copy is shared
-// for a short while (the array is typed readonly to keep it that way).
-const SHARED_TTL_MS = 30_000;
-const sharedCatalog = new Map<string, { at: number; value: Promise<readonly CatalogProduct[]> }>();
+// One in-process copy per org, shared by every request. After FRESH_MS the
+// next caller still gets the copy it has at once while a single background
+// reload runs, so no shopper waits on the full catalog read except the very
+// first one after a restart.
+const FRESH_MS = 60_000;
+type Entry = { at: number; value: readonly CatalogProduct[] | null; loading: Promise<readonly CatalogProduct[]> | null };
+const sharedCatalog = new Map<string, Entry>();
+
+function reload(orgId: string, entry: Entry): Promise<readonly CatalogProduct[]> {
+  if (entry.loading) return entry.loading;
+  const loading = loadActiveCatalog(orgId)
+    .then((value) => {
+      entry.value = value;
+      entry.at = Date.now();
+      return value;
+    })
+    .finally(() => {
+      entry.loading = null;
+    });
+  entry.loading = loading;
+  return loading;
+}
 
 export function getActiveCatalog(orgId: string): Promise<readonly CatalogProduct[]> {
-  const hit = sharedCatalog.get(orgId);
-  if (hit && Date.now() - hit.at < SHARED_TTL_MS) return hit.value;
-  const value = getCachedActiveCatalog(orgId);
-  sharedCatalog.set(orgId, { at: Date.now(), value });
-  value.catch(() => {
-    if (sharedCatalog.get(orgId)?.value === value) sharedCatalog.delete(orgId);
-  });
-  return value;
+  let entry = sharedCatalog.get(orgId);
+  if (!entry) {
+    entry = { at: 0, value: null, loading: null };
+    sharedCatalog.set(orgId, entry);
+  }
+  if (!entry.value) return reload(orgId, entry);
+  if (Date.now() - entry.at > FRESH_MS) reload(orgId, entry).catch(() => {});
+  return Promise.resolve(entry.value);
 }
