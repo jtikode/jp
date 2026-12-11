@@ -16,6 +16,9 @@ const retailerSessionOptions = {
   // Distinct cookie from the employee session (jpt_session) so a retailer
   // and an employee can be logged in on the same device without colliding.
   cookieName: "jpt_retailer_session",
+  // Without this, iron-session's own inner expiry (14 days) ended the login
+  // long before the 90-day cookie below.
+  ttl: 60 * 60 * 24 * 90,
   cookieOptions: {
     secure: process.env.NODE_ENV === "production",
     httpOnly: true,
@@ -25,7 +28,7 @@ const retailerSessionOptions = {
     // (backgrounding the app, low memory, etc.) — retailers were getting
     // logged out unexpectedly. 90 days keeps them signed in like a normal
     // shopping app; logging out is still just a tap away.
-    maxAge: 60 * 60 * 24 * 90,
+    maxAge: 60 * 60 * 24 * 90 - 60,
   },
 };
 

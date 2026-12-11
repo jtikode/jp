@@ -38,7 +38,8 @@ export default async function StaffSharedLayout({ children }: { children: React.
       {session.role === "SALESMAN" && <SalesmanNav lang={lang} />}
       {session.role === "TELECALLER" && <TelecallerNav />}
       {session.role === "WAREHOUSE" && <WarehouseNav />}
-      <main className="flex-1 p-4 sm:p-6">{children}</main>
+      {/* The salesman menu is fixed at the bottom, so leave room for it. */}
+      <main className={session.role === "SALESMAN" ? "flex-1 p-4 pb-24 sm:p-6 sm:pb-24" : "flex-1 p-4 sm:p-6"}>{children}</main>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/permissions";
 import { AppHeader } from "@/components/AppHeader";
 import { SalesmanNav } from "@/components/salesman/SalesmanNav";
+import { StaySignedIn } from "@/components/salesman/StaySignedIn";
 import { TakeOrderButton } from "@/components/TakeOrderButton";
 import { ScoreBadge } from "@/components/salesman/ScoreBadge";
 import { getLang } from "@/lib/langCookie";
@@ -28,8 +29,10 @@ export default async function SalesmanLayout({ children }: { children: React.Rea
           </>
         }
       />
+      <StaySignedIn />
+      {/* Bottom padding keeps the last item clear of the fixed bottom menu. */}
+      <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24">{children}</main>
       <SalesmanNav lang={lang} />
-      <main className="flex-1 p-4 sm:p-6">{children}</main>
     </div>
   );
 }

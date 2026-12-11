@@ -3,6 +3,8 @@ export type Lang = "en" | "mr";
 export const translations = {
   // --- Nav ---
   nav_home: { en: "Home", mr: "मुख्यपृष्ठ" },
+  nav_my_day: { en: "My Day", mr: "माझा दिवस" },
+  nav_more: { en: "More", mr: "इतर" },
   nav_calendar: { en: "Calendar", mr: "दिनदर्शिका" },
   nav_stores: { en: "Stores", mr: "दुकाने" },
   nav_outstanding: { en: "Outstanding", mr: "थकबाकी" },

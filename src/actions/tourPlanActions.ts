@@ -59,7 +59,7 @@ export async function saveTourPlan(entries: TourPlanEntry[]): Promise<{ ok: bool
   }
 
   revalidatePath("/team/salesman/tour-plan");
-  revalidatePath("/team/salesman/dashboard");
+  revalidatePath("/team/salesman/my-day");
   revalidatePath("/team/salesman/calendar");
   return { ok: true };
 }

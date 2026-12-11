@@ -2,40 +2,45 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Home, CalendarClock, LayoutGrid } from "lucide-react";
 import { clsx } from "@/lib/clsx";
 import { t, type Lang } from "@/lib/i18n";
+import { MORE_LINKS } from "@/components/salesman/moreLinks";
 
+// Three buttons, always on screen at the bottom like a phone app:
+// 1 Home (outstanding by route), 2 Near Expiry, 3 More (everything else).
 export function SalesmanNav({ lang }: { lang: Lang }) {
   const pathname = usePathname();
+  const onMorePage = pathname.startsWith("/team/salesman/more") || MORE_LINKS.some((l) => pathname.startsWith(l.href));
 
   const links = [
-    { href: "/team/salesman/dashboard", label: t(lang, "nav_home") },
-    { href: "/team/salesman/calendar", label: t(lang, "nav_calendar") },
-    { href: "/team/salesman/stores", label: t(lang, "nav_stores") },
-    { href: "/team/outstanding", label: t(lang, "nav_outstanding") },
-    { href: "/team/followups", label: "Follow-up" },
-    { href: "/team/salesman/tour-plan", label: t(lang, "nav_tour_plan") },
-    { href: "/team/salesman/near-expiry", label: t(lang, "nav_near_expiry") },
-    { href: "/team/salesman/regular-items", label: t(lang, "nav_regular_items") },
-    { href: "/team/board", label: "Task Board" },
+    { href: "/team/salesman/dashboard", label: t(lang, "nav_home"), icon: Home, active: pathname.startsWith("/team/salesman/dashboard") },
+    { href: "/team/salesman/near-expiry", label: t(lang, "nav_near_expiry"), icon: CalendarClock, active: pathname.startsWith("/team/salesman/near-expiry") },
+    { href: "/team/salesman/more", label: t(lang, "nav_more"), icon: LayoutGrid, active: onMorePage },
   ];
 
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 sm:px-6">
-      {links.map((link) => (
-        <Link
-          key={link.href}
-          href={link.href}
-          className={clsx(
-            "whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold",
-            pathname.startsWith(link.href)
-              ? "border-blue-700 text-blue-700"
-              : "border-transparent text-slate-500 hover:text-slate-800",
-          )}
-        >
-          {link.label}
-        </Link>
-      ))}
+    <nav
+      aria-label="Menu"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(15,23,42,0.06)] backdrop-blur"
+    >
+      <ul className="mx-auto grid max-w-xl grid-cols-3">
+        {links.map(({ href, label, icon: Icon, active }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={clsx(
+                "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold",
+                active ? "text-blue-700" : "text-slate-500 hover:text-slate-800",
+              )}
+            >
+              <Icon size={24} strokeWidth={active ? 2.4 : 1.8} />
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }

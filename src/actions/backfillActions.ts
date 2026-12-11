@@ -69,7 +69,7 @@ export async function saveBackfillEntries(
     savedCount += 1;
   }
 
-  revalidatePath("/team/salesman/dashboard");
+  revalidatePath("/team/salesman/my-day");
   revalidatePath("/team/salesman/calendar");
   revalidatePath("/team/salesman/july-catchup");
   revalidatePath("/team/admin/dashboard");

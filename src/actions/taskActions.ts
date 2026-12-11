@@ -147,7 +147,7 @@ export async function createOwnTask(
   });
 
   revalidatePath("/team/warehouse");
-  revalidatePath("/team/salesman/dashboard");
+  revalidatePath("/team/salesman/my-day");
   revalidatePath("/team/telecaller/dashboard");
   revalidatePath("/team/board", "layout");
   return { ok: true };
