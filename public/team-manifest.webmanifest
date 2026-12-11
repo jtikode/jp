@@ -1,8 +1,9 @@
 {
+  "id": "/team/",
   "name": "JP Sales Team",
   "short_name": "JP Sales Team",
   "description": "Orders, routes and visits for the J P Traders sales team.",
-  "start_url": "/team/login",
+  "start_url": "/team/salesman/dashboard",
   "scope": "/team/",
   "display": "standalone",
   "background_color": "#f1f5f9",

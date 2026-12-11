@@ -2,6 +2,7 @@ import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { requireRole } from "@/lib/permissions";
 import { storeIdsOfRoute } from "@/lib/routeOutstanding";
 import { RouteOutstandingList, type HomeRoute } from "@/components/salesman/RouteOutstandingList";
+import { InstallAppButton } from "@/components/salesman/InstallAppButton";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function SalesmanHomePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-3">
+      <InstallAppButton />
       <div className="flex items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">Outstanding on my routes</h1>
