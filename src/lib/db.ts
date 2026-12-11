@@ -12,17 +12,16 @@ function createClient() {
   // should point at Supabase's pooler (pgbouncer, port 6543) so this stays
   // within whatever your Supabase plan allows on the underlying database.
   //
-  // The timeouts stop a dead pooler connection from hanging forever: waiting
-  // for a free connection gives up after 10s, idle connections close after
-  // 30s, and keep-alive notices dropped sockets. The query limit is generous
-  // (2 minutes) because the full product-catalog read is slow from the host,
-  // and it must be allowed to finish so the in-memory copy gets filled.
+  // These stop a dead pooler connection from hanging forever: waiting for a
+  // free connection gives up after 10s, idle connections close after 30s, and
+  // keep-alive notices dropped sockets. There is deliberately no per-query
+  // limit: the full product-catalog read can take minutes from the host and
+  // must be allowed to finish (it runs in the background, see productCatalog).
   const adapter = new PrismaPg({
     connectionString: process.env.DATABASE_URL as string,
     max: 20,
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 30_000,
-    query_timeout: 120_000,
     keepAlive: true,
   });
   return new PrismaClient({ adapter });

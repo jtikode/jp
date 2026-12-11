@@ -1,3 +1,6 @@
+import { promises as fs } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 
 export interface CatalogProduct {
@@ -66,13 +69,37 @@ async function loadActiveCatalog(orgId: string): Promise<CatalogProduct[]> {
   }));
 }
 
-// One in-process copy per org, shared by every request. After FRESH_MS the
-// next caller still gets the copy it has at once while a single background
-// reload runs, so no shopper waits on the full catalog read except the very
-// first one after a restart.
-const FRESH_MS = 60_000;
+// One in-process copy per org, shared by every request. From the host, the
+// full catalog read is very slow (minutes at times), so nobody ever waits on
+// a refresh: after FRESH_MS the next caller still gets the copy already in
+// memory while one background reload runs. Each finished copy is also written
+// to disk, so after a restart or deploy the app starts from that file instead
+// of making the first shoppers wait on a fresh read.
+const FRESH_MS = 5 * 60_000;
+const DISK_MAX_AGE_MS = 24 * 60 * 60_000;
 type Entry = { at: number; value: readonly CatalogProduct[] | null; loading: Promise<readonly CatalogProduct[]> | null };
 const sharedCatalog = new Map<string, Entry>();
+
+const diskFile = (orgId: string) => path.join(os.tmpdir(), `jp-catalog-${orgId.replace(/[^a-z0-9]/gi, "")}.json`);
+
+async function readDisk(orgId: string): Promise<{ at: number; value: CatalogProduct[] } | null> {
+  try {
+    const saved = JSON.parse(await fs.readFile(diskFile(orgId), "utf8")) as { at: number; value: CatalogProduct[] };
+    return Array.isArray(saved.value) && Date.now() - saved.at < DISK_MAX_AGE_MS ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeDisk(orgId: string, at: number, value: readonly CatalogProduct[]) {
+  try {
+    const file = diskFile(orgId);
+    await fs.writeFile(`${file}.tmp`, JSON.stringify({ at, value }));
+    await fs.rename(`${file}.tmp`, file);
+  } catch {
+    // Only a speed-up; the in-memory copy still works without it.
+  }
+}
 
 function reload(orgId: string, entry: Entry): Promise<readonly CatalogProduct[]> {
   if (entry.loading) return entry.loading;
@@ -80,6 +107,7 @@ function reload(orgId: string, entry: Entry): Promise<readonly CatalogProduct[]>
     .then((value) => {
       entry.value = value;
       entry.at = Date.now();
+      void writeDisk(orgId, entry.at, value);
       return value;
     })
     .finally(() => {
@@ -89,13 +117,18 @@ function reload(orgId: string, entry: Entry): Promise<readonly CatalogProduct[]>
   return loading;
 }
 
-export function getActiveCatalog(orgId: string): Promise<readonly CatalogProduct[]> {
+export async function getActiveCatalog(orgId: string): Promise<readonly CatalogProduct[]> {
   let entry = sharedCatalog.get(orgId);
   if (!entry) {
     entry = { at: 0, value: null, loading: null };
     sharedCatalog.set(orgId, entry);
+    const saved = await readDisk(orgId);
+    if (saved && !entry.value) {
+      entry.value = saved.value;
+      entry.at = saved.at;
+    }
   }
   if (!entry.value) return reload(orgId, entry);
   if (Date.now() - entry.at > FRESH_MS) reload(orgId, entry).catch(() => {});
-  return Promise.resolve(entry.value);
+  return entry.value;
 }
