@@ -32,42 +32,38 @@ export interface CatalogProduct {
 // Not unstable_cache: the catalog (8,000+ items) is over Next's 2 MB data-cache
 // limit, so Next silently refused to store it and every page refetched it.
 async function loadActiveCatalog(orgId: string): Promise<CatalogProduct[]> {
-    const db = getOrgScopedDb(orgId);
-    const products = await db.product.findMany({
-      where: { active: true },
-      select: {
-        id: true,
-        name: true,
-        company: true,
-        unit: true,
-        price: true,
-        mrp: true,
-        taxPercent: true,
-        scheme: true,
-        composition: true,
-        category: true,
-        imageUrl: true,
-        onRequest: true,
-        stock: true,
-        nearestExpiry: true,
-      },
-    });
-    return products.map((p) => ({
-      id: p.id,
-      name: p.name,
-      company: p.company,
-      unit: p.unit,
-      price: Number(p.price),
-      mrp: p.mrp != null ? Number(p.mrp) : null,
-      taxPercent: p.taxPercent != null ? Number(p.taxPercent) : null,
-      scheme: p.scheme,
-      composition: p.composition,
-      category: p.category,
-      imageUrl: p.imageUrl,
-      onRequest: p.onRequest,
-      nearestExpiry: p.nearestExpiry != null ? p.nearestExpiry.toISOString() : null,
-      stock: p.stock,
-    }));
+  // One JSON text built by Postgres instead of 8,000+ rows decoded one by one:
+  // far less work for the small app server.
+  const db = getOrgScopedDb(orgId);
+  const rows = await db.$queryRaw<{ j: string }[]>`
+    select coalesce(json_agg(t), '[]')::text as j from (
+      select id, name, company, unit, price, mrp, "taxPercent", scheme, composition, category,
+             "imageUrl", "onRequest", stock, "nearestExpiry"
+      from "Product" where "orgId" = ${orgId} and active
+    ) t`;
+  type Raw = Omit<CatalogProduct, "price" | "mrp" | "taxPercent"> & {
+    price: number | string;
+    mrp: number | string | null;
+    taxPercent: number | string | null;
+  };
+  const raw = JSON.parse(rows[0]?.j ?? "[]") as Raw[];
+  return raw.map((p) => ({
+    id: p.id,
+    name: p.name,
+    company: p.company,
+    unit: p.unit,
+    price: Number(p.price),
+    mrp: p.mrp != null ? Number(p.mrp) : null,
+    taxPercent: p.taxPercent != null ? Number(p.taxPercent) : null,
+    scheme: p.scheme,
+    composition: p.composition,
+    category: p.category,
+    imageUrl: p.imageUrl,
+    onRequest: p.onRequest,
+    // Stored as UTC without a zone; JSON gives "2027-01-31T00:00:00".
+    nearestExpiry: p.nearestExpiry != null ? new Date(`${p.nearestExpiry}Z`).toISOString() : null,
+    stock: p.stock,
+  }));
 }
 
 // One in-process copy per org, shared by every request. After FRESH_MS the
