@@ -24,6 +24,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "J P Traders",
   description: "Field terminal, telecalling, warehouse and admin operations hub for pharma distributors.",
+  // A plain file, not app/manifest.ts: Next always injects a manifest.ts on
+  // every page, which silently overrode the shop and sales-team manifests.
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
