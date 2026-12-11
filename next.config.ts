@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     // Server Actions reject request bodies over 1MB by default; the billing
     // software's product master (~4,800 rows) and other list uploads exceed that.
@@ -22,6 +23,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Browsers keep using https for a year after the first visit.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
       },
     ];
