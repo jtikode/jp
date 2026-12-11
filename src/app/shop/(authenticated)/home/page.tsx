@@ -143,7 +143,7 @@ export default async function ShopHomePage() {
                 >
                   <Icon className={tile.fg} size={24} strokeWidth={1.75} />
                 </span>
-                <span className="text-xs font-semibold leading-tight text-slate-700">{t(lang, tile.key)}</span>
+                <span className="text-center text-xs font-semibold leading-tight text-slate-700">{t(lang, tile.key)}</span>
               </Link>
             );
           })}

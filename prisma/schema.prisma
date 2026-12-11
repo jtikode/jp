@@ -113,6 +113,8 @@ model Organization {
   promoClicks             PromoClick[]
   seriesLogins            SeriesLogin[]
   paymentFollowUps        PaymentFollowUp[]
+  partyVisitMarks         PartyVisitMark[]
+  partyReminders          PartyReminder[]
 }
 
 // A login that may see only the outstanding bills of certain series (the
@@ -309,6 +311,8 @@ model Store {
   fastOrderItems    FastOrderItem[]
   companySales      CompanySale[]
   paymentFollowUps  PaymentFollowUp[]
+  partyVisitMarks   PartyVisitMark[]
+  partyReminders    PartyReminder[]
 
   @@unique([orgId, externalCode])
   @@unique([orgId, loginCode])
@@ -1076,5 +1080,63 @@ model PushSubscription {
   store Store        @relation(fields: [storeId], references: [id])
 
   @@index([orgId])
+  @@index([storeId])
+}
+
+// A quick "I visited this party" tap from the salesman's Home screen, with no
+// photo or order form. NOT_MET means the visit was made but the person who
+// decides (owner / order giver) was not there; those always carry the place
+// (GPS) so the office can see the salesman really went. Never edited.
+model PartyVisitMark {
+  id        String   @id @default(cuid())
+  orgId     String
+  storeId   String
+  routeId   String?
+  userId    String
+  userName  String
+  // MET or NOT_MET
+  outcome   String
+  latitude  Float?
+  longitude Float?
+  // Metres of error the phone reported for the position.
+  accuracy  Float?
+  note      String?
+  createdAt DateTime @default(now())
+
+  org   Organization @relation(fields: [orgId], references: [id])
+  store Store        @relation(fields: [storeId], references: [id])
+
+  @@index([orgId, createdAt])
+  @@index([userId, createdAt])
+  @@index([storeId, createdAt])
+}
+
+// "Follow up with this party on this date": a note the salesman leaves for
+// himself or for the office (payment, an order, or some pending issue). It
+// shows up as due on his Home screen (or the office's list) until it is done.
+model PartyReminder {
+  id            String    @id @default(cuid())
+  orgId         String
+  storeId       String
+  userId        String
+  userName      String
+  // PAYMENT, ORDER or ISSUE
+  kind          String
+  // SELF (the salesman) or OFFICE
+  handler       String
+  dueDate       DateTime  @db.Date
+  note          String
+  // OPEN or DONE
+  status        String    @default("OPEN")
+  doneAt        DateTime?
+  doneByName    String?
+  doneNote      String?
+  createdAt     DateTime  @default(now())
+
+  org   Organization @relation(fields: [orgId], references: [id])
+  store Store        @relation(fields: [storeId], references: [id])
+
+  @@index([orgId, status, dueDate])
+  @@index([userId, status])
   @@index([storeId])
 }

@@ -67,6 +67,28 @@ export function visitTomorrowMessage(p: MessageParty, seed: number): string {
   ].join("\n");
 }
 
+const ORDER_TODAY_LINE = [
+  "आज काही ऑर्डर द्यायची आहे का?",
+  "आज आपल्याकडून काही ऑर्डर आहे का?",
+  "आज माल लागणार आहे का? कृपया ऑर्डर कळवा.",
+  "आजची ऑर्डर आहे का? आम्ही लगेच तयार करतो.",
+];
+const ORDER_TODAY_HOW = [
+  "ऑर्डर इथे रिप्लाय करा किंवा app.jpkop.in वर टाका.",
+  "तुम्ही app.jpkop.in वर थेट ऑर्डर टाकू शकता, किंवा येथे लिहून कळवा.",
+  "ऑर्डरची यादी इथे पाठवा, किंवा app.jpkop.in वर टाका.",
+];
+
+/** A short "any orders today?" note, with no outstanding in it. */
+export function orderTodayMessage(p: { name: string }, seed: number): string {
+  return [
+    `${pick(GREET, seed)}, ${p.name}`,
+    pick(ORDER_TODAY_LINE, seed + 1),
+    pick(ORDER_TODAY_HOW, seed + 2),
+    "धन्यवाद! - जे. पी. ट्रेडर्स",
+  ].join("\n");
+}
+
 export function outstandingReminderMessage(p: MessageParty, seed: number): string {
   return [
     `${pick(GREET, seed)}, ${p.name}`,

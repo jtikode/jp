@@ -10,7 +10,6 @@ const PRESERVED_STATUSES: AttendanceStatus[] = ["LEAVE", "ABSENT", "HALF_LEAVE",
 export interface TourPlanEntry {
   date: string; // yyyy-MM-dd
   routeId?: string;
-  workingWithUserId?: string;
   remark?: string;
 }
 
@@ -26,7 +25,7 @@ export async function saveTourPlan(entries: TourPlanEntry[]): Promise<{ ok: bool
   const userId = session.userId as string;
 
   for (const entry of entries) {
-    if (!entry.routeId && !entry.workingWithUserId && !entry.remark) continue;
+    if (!entry.routeId && !entry.remark) continue;
 
     const date = new Date(`${entry.date}T00:00:00`);
     const existing = await db.attendance.findUnique({ where: { userId_date: { userId, date } } });
@@ -43,7 +42,6 @@ export async function saveTourPlan(entries: TourPlanEntry[]): Promise<{ ok: bool
       update: {
         status,
         routeId: entry.routeId ?? existing?.routeId ?? null,
-        workingWithUserId: entry.workingWithUserId ?? null,
         note: entry.remark ?? null,
       },
       create: {
@@ -52,7 +50,6 @@ export async function saveTourPlan(entries: TourPlanEntry[]): Promise<{ ok: bool
         date,
         status,
         routeId: entry.routeId ?? null,
-        workingWithUserId: entry.workingWithUserId ?? null,
         note: entry.remark ?? null,
       },
     });

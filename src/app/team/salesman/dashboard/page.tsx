@@ -3,13 +3,17 @@ import { requireRole } from "@/lib/permissions";
 import { storeIdsOfRoute } from "@/lib/routeOutstanding";
 import { RouteOutstandingList, type HomeRoute } from "@/components/salesman/RouteOutstandingList";
 import { InstallAppButton } from "@/components/salesman/InstallAppButton";
+import { DueReminders } from "@/components/salesman/DueReminders";
+import { getMyDueReminders } from "@/actions/fieldActions";
+import { getStartOfIstDayUtc } from "@/lib/istTime";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 // Home: the outstanding on every route given to this salesman. Tapping a route
-// opens its parties, each with Visit-tomorrow, O/S-reminder and Take-order buttons.
+// opens its parties (owing first), each with WhatsApp, visit-marking, follow-up and order buttons.
 export default async function SalesmanHomePage() {
   const me = await requireRole(["SALESMAN"]);
   const db = getOrgScopedDb(me.orgId);
@@ -30,6 +34,14 @@ export default async function SalesmanHomePage() {
       })
     : [];
   const dueByStore = new Map(sums.map((s) => [s.storeId, Number(s._sum.outstandingAmount ?? 0)]));
+
+  const dayStart = getStartOfIstDayUtc();
+  const [due, todayMarks] = await Promise.all([
+    getMyDueReminders(),
+    db.partyVisitMark.groupBy({ by: ["outcome"], where: { userId: me.userId, createdAt: { gte: dayStart } }, _count: { _all: true } }),
+  ]);
+  const visitedToday = todayMarks.find((m) => m.outcome === "MET")?._count._all ?? 0;
+  const notMetToday = todayMarks.find((m) => m.outcome === "NOT_MET")?._count._all ?? 0;
 
   const routes: HomeRoute[] = myRoutes
     .map((r, i) => {
@@ -53,6 +65,13 @@ export default async function SalesmanHomePage() {
           <span className="text-lg font-bold tabular-nums text-red-700">{inr(grand)}</span>
         </p>
       </div>
+      <DueReminders initial={due} />
+      <Link href="/team/salesman/performance" className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 text-sm shadow-sm">
+        <span className="text-slate-600">
+          Today: <b className="text-green-700">{visitedToday} visited</b> · <b className="text-orange-700">{notMetToday} not met</b>
+        </span>
+        <span className="font-semibold text-blue-700">My performance →</span>
+      </Link>
       <RouteOutstandingList routes={routes} />
     </div>
   );

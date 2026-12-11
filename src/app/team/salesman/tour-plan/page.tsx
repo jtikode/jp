@@ -39,12 +39,8 @@ export default async function TourPlanPage({
     days.push(new Date(t));
   }
 
-  const [assignments, colleagues, existing] = await Promise.all([
+  const [assignments, existing] = await Promise.all([
     db.routeAssignment.findMany({ where: { userId }, include: { route: true } }),
-    db.user.findMany({
-      where: { active: true, id: { not: userId }, role: { in: ["SALESMAN", "TELECALLER"] } },
-      orderBy: { name: "asc" },
-    }),
     db.attendance.findMany({
       where: { userId, date: { gte: monthStart, lte: monthEnd } },
     }),
@@ -71,14 +67,12 @@ export default async function TourPlanPage({
             existing: existingForDay
               ? {
                   routeId: existingForDay.routeId ?? "",
-                  workingWithUserId: existingForDay.workingWithUserId ?? "",
                   note: existingForDay.note ?? "",
                 }
               : undefined,
           };
         })}
         routes={assignments.map((a) => ({ id: a.route.id, name: a.route.name }))}
-        colleagues={colleagues.map((c) => ({ id: c.id, name: c.name }))}
       />
     </div>
   );

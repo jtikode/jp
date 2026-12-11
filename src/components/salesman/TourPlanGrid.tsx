@@ -15,7 +15,7 @@ const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 interface DayInfo {
   date: string;
   dayOfWeek: number;
-  existing?: { routeId: string; workingWithUserId: string; note: string };
+  existing?: { routeId: string; note: string };
 }
 
 export function TourPlanGrid({
@@ -23,13 +23,11 @@ export function TourPlanGrid({
   monthValue,
   days,
   routes,
-  colleagues,
 }: {
   lang: Lang;
   monthValue: string;
   days: DayInfo[];
   routes: { id: string; name: string }[];
-  colleagues: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -41,7 +39,6 @@ export function TourPlanGrid({
         {
           date: d.date,
           routeId: d.existing?.routeId ?? "",
-          workingWithUserId: d.existing?.workingWithUserId ?? "",
           remark: d.existing?.note ?? "",
         },
       ]),
@@ -80,11 +77,10 @@ export function TourPlanGrid({
       </Card>
 
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[700px] text-left text-sm">
+        <table className="w-full min-w-[520px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500">
               <th className="py-2 pr-4">{t(lang, "day")}</th>
-              <th className="py-2 pr-4">{t(lang, "working_with")}</th>
               <th className="py-2 pr-4">{t(lang, "route_col")}</th>
               <th className="py-2 pr-4">{t(lang, "remarks")}</th>
             </tr>
@@ -103,20 +99,6 @@ export function TourPlanGrid({
                 >
                   <td className="py-2 pr-4 whitespace-nowrap font-medium text-slate-900">
                     {d.date.slice(8, 10)} {WEEKDAY_NAMES[d.dayOfWeek]}
-                  </td>
-                  <td className="py-2 pr-4">
-                    <Select
-                      className="min-h-11 text-sm"
-                      value={row.workingWithUserId}
-                      onChange={(e) => updateRow(d.date, { workingWithUserId: e.target.value })}
-                    >
-                      <option value="">{t(lang, "none")}</option>
-                      {colleagues.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </Select>
                   </td>
                   <td className="py-2 pr-4">
                     <Select

@@ -42,6 +42,8 @@ const TENANT_MODELS = new Set([
   "companySale",
   "seriesLogin",
   "paymentFollowUp",
+  "partyVisitMark",
+  "partyReminder",
 ]);
 
 const WHERE_SCOPED_OPERATIONS = new Set([

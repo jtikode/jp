@@ -1,8 +1,9 @@
-import { Sun, CalendarDays, Store, IndianRupee, PhoneForwarded, Map, Repeat, ClipboardList, ShoppingBag } from "lucide-react";
+import { Sun, CalendarDays, Store, IndianRupee, PhoneForwarded, Map, Repeat, ClipboardList, ShoppingBag, TrendingUp } from "lucide-react";
 
 // Page 3 ("More"): every salesman screen that isn't Home or Near Expiry.
 export const MORE_LINKS = [
   { href: "/team/order", key: null, label: "Take Order", icon: ShoppingBag },
+  { href: "/team/salesman/performance", key: null, label: "My Performance", icon: TrendingUp },
   { href: "/team/salesman/my-day", key: "nav_my_day", label: "My Day", icon: Sun },
   { href: "/team/salesman/stores", key: "nav_stores", label: "Stores", icon: Store },
   { href: "/team/outstanding", key: "nav_outstanding", label: "Outstanding search", icon: IndianRupee },
