@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { MessageCircle } from "lucide-react";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { OfferExpiryBadge } from "@/components/shop/OfferExpiryBadge";
 import { getOfferBundle } from "@/lib/bannerBundle";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 // The live offers, to show a shop owner on the salesman's phone, or to send
 // to any party on WhatsApp in one tap.
 export default async function SalesmanOffersPage() {
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const orgId = session.orgId as string;
   const db = getOrgScopedDb(orgId);
   const lang = await getLang();

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { StoreCard } from "@/components/telecaller/StoreCard";
 
@@ -10,7 +10,7 @@ export default async function TelecallerRouteDetailPage({
 }: {
   params: Promise<{ routeId: string }>;
 }) {
-  const session = await getSession();
+  const session = await requireRole(["TELECALLER"]);
   const db = getOrgScopedDb(session.orgId as string);
   const { routeId } = await params;
 

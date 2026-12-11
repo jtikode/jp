@@ -1,6 +1,6 @@
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { Card } from "@/components/ui/Card";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { getLang } from "@/lib/langCookie";
 import { t } from "@/lib/i18n";
 import {
@@ -19,7 +19,7 @@ export default async function TourPlanPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const { month: monthParam } = await searchParams;
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const userId = session.userId as string;
   const db = getOrgScopedDb(session.orgId as string);
   const lang = await getLang();

@@ -1,11 +1,11 @@
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { getStartOfIstDayUtc } from "@/lib/istTime";
 import { Card } from "@/components/ui/Card";
 import { StockSheetList } from "@/components/warehouse/StockSheetList";
 
 export default async function WarehouseStockPage() {
-  const session = await getSession();
+  const session = await requireRole(["WAREHOUSE"]);
   const db = getOrgScopedDb(session.orgId as string);
   const [items, todaysCounts] = await Promise.all([
     db.stockItem.findMany({

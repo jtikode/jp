@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default async function TelecallerRoutesPage() {
-  const session = await getSession();
+  const session = await requireRole(["TELECALLER"]);
   const db = getOrgScopedDb(session.orgId as string);
 
   const routes = await db.route.findMany({

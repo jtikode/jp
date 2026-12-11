@@ -1,5 +1,5 @@
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { getLang } from "@/lib/langCookie";
 import { t } from "@/lib/i18n";
 import { getIstDateParts, getIstNow, makeIstDateUtc, getEndOfIstDayUtc } from "@/lib/istTime";
@@ -14,7 +14,7 @@ export default async function JulyCatchupPage({
   searchParams: Promise<{ storeId?: string }>;
 }) {
   const { storeId } = await searchParams;
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const userId = session.userId as string;
   const db = getOrgScopedDb(session.orgId as string);
   const lang = await getLang();

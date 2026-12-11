@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { TelecallerLogForm } from "@/components/forms/TelecallerLogForm";
 import { StoreContactForm } from "@/components/telecaller/StoreContactForm";
@@ -14,7 +14,7 @@ export default async function TelecallerStorePage({
 }: {
   params: Promise<{ storeId: string }>;
 }) {
-  const session = await getSession();
+  const session = await requireRole(["TELECALLER"]);
   const db = getOrgScopedDb(session.orgId as string);
   const { storeId } = await params;
   const store = await db.store.findUnique({ where: { id: storeId } });

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { VisitForm } from "@/components/forms/VisitForm";
 import { FollowUpSection } from "@/components/followup/FollowUpSection";
@@ -13,7 +13,7 @@ export default async function StoreVisitPage({
 }: {
   params: Promise<{ storeId: string }>;
 }) {
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const db = getOrgScopedDb(session.orgId as string);
   const { storeId } = await params;
   const store = await db.store.findUnique({ where: { id: storeId } });

@@ -1,12 +1,12 @@
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { getLang } from "@/lib/langCookie";
 import { t } from "@/lib/i18n";
 import { normalizeName } from "@/lib/normalizeName";
 
 export default async function SalesmanNearExpiryPage() {
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const db = getOrgScopedDb(session.orgId as string);
   const lang = await getLang();
   const [nearExpiryItems, products] = await Promise.all([

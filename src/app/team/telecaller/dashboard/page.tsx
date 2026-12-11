@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { getStartOfIstDayUtc, getEndOfIstDayUtc } from "@/lib/istTime";
 import { getTelecallerStores } from "@/lib/telecallerStores";
 import { Card } from "@/components/ui/Card";
@@ -13,7 +13,7 @@ import { WeekProjection } from "@/components/tasks/WeekProjection";
 import { AddOwnTaskForm } from "@/components/tasks/AddOwnTaskForm";
 
 export default async function TelecallerDashboardPage() {
-  const session = await getSession();
+  const session = await requireRole(["TELECALLER"]);
   const [myTasks, myWeek] = await Promise.all([
     getTodaysTasksForEmployee(session.orgId as string, session.userId as string, "TELECALLER"),
     getWeekProjectionForEmployee(session.orgId as string, session.userId as string, "TELECALLER"),

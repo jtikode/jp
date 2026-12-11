@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { AttendanceButtons } from "@/components/salesman/AttendanceButtons";
 import { getLang } from "@/lib/langCookie";
@@ -17,7 +17,7 @@ import { WeekProjection } from "@/components/tasks/WeekProjection";
 import { AddOwnTaskForm } from "@/components/tasks/AddOwnTaskForm";
 
 export default async function SalesmanMyDayPage() {
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const [myTasks, myWeek] = await Promise.all([
     getTodaysTasksForEmployee(session.orgId as string, session.userId as string, "SALESMAN"),
     getWeekProjectionForEmployee(session.orgId as string, session.userId as string, "SALESMAN"),

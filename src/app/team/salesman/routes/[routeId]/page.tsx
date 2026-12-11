@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { getStartOfIstMonthUtc, getEndOfIstMonthUtc, getStartOfIstDayUtc, getEndOfIstDayUtc, addIstMonths } from "@/lib/istTime";
 import { Card } from "@/components/ui/Card";
 import { RouteBarChart, type MonthlyPoint } from "@/components/charts/RouteBarChart";
@@ -16,7 +16,7 @@ export default async function RouteDetailPage({
   params: Promise<{ routeId: string }>;
 }) {
   const { routeId } = await params;
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const userId = session.userId as string;
   const db = getOrgScopedDb(session.orgId as string);
   const lang = await getLang();

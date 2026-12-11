@@ -1,5 +1,5 @@
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { getStartOfIstDayUtc } from "@/lib/istTime";
 import { Card } from "@/components/ui/Card";
 import { getTodaysTasksForEmployee, getWeekProjectionForEmployee } from "@/lib/taskGeneration";
@@ -9,7 +9,7 @@ import { TaskList } from "@/components/tasks/TaskList";
 import { AddOwnTaskForm } from "@/components/tasks/AddOwnTaskForm";
 
 export default async function WarehouseDashboardPage() {
-  const session = await getSession();
+  const session = await requireRole(["WAREHOUSE"]);
   const userId = session.userId as string;
   const orgId = session.orgId as string;
   const db = getOrgScopedDb(orgId);

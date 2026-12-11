@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { CallScheduleForm } from "@/components/telecaller/CallScheduleForm";
 import { removeRouteCallDay } from "@/actions/telecallerActions";
@@ -8,7 +8,7 @@ import { removeRouteCallDay } from "@/actions/telecallerActions";
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default async function TelecallerCalendarPage() {
-  const session = await getSession();
+  const session = await requireRole(["TELECALLER"]);
   const db = getOrgScopedDb(session.orgId as string);
 
   const routes = await db.route.findMany({

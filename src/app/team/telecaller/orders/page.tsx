@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { getTelecallerStores } from "@/lib/telecallerStores";
 import { Card } from "@/components/ui/Card";
 import { StoreCard } from "@/components/telecaller/StoreCard";
 
 export default async function TelecallerOrdersPage() {
-  const session = await getSession();
+  const session = await requireRole(["TELECALLER"]);
   const userId = session.userId as string;
   const orgId = session.orgId as string;
   const db = getOrgScopedDb(orgId);

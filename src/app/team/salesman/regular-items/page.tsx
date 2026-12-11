@@ -1,5 +1,5 @@
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
@@ -13,7 +13,7 @@ export default async function SalesmanRegularItemsPage({
   searchParams: Promise<{ storeId?: string }>;
 }) {
   const { storeId } = await searchParams;
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const userId = session.userId as string;
   const db = getOrgScopedDb(session.orgId as string);
   const lang = await getLang();

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/permissions";
 import {
   getStartOfIstDayUtc,
   getEndOfIstDayUtc,
@@ -19,7 +19,7 @@ import { getLang } from "@/lib/langCookie";
 import { t } from "@/lib/i18n";
 
 export default async function CalendarPage() {
-  const session = await getSession();
+  const session = await requireRole(["SALESMAN"]);
   const userId = session.userId as string;
   const db = getOrgScopedDb(session.orgId as string);
   const lang = await getLang();
