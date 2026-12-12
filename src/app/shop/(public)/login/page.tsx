@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
@@ -29,7 +29,6 @@ export default function ShopLoginPage() {
 }
 
 function ShopLoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   // Set when this login was reached from the public product page's "Add to
   // cart" (see PublicAddToCart) — sends them back to finish that instead of
@@ -55,13 +54,17 @@ function ShopLoginForm() {
 
       if (!res.ok) {
         setError(data.error ?? "Login failed.");
+        setLoading(false);
         return;
       }
 
       track("login", { method: "shop_login_id" });
-      router.push(data.redirectTo);
-      router.refresh();
-    } finally {
+      // A full page load, not a client-side route change: the browser sends the
+      // new sign-in cookie with it, and the button stays on "Signing in..."
+      // until the next page arrives instead of looking idle.
+      window.location.assign(data.redirectTo);
+    } catch {
+      setError("Could not sign in. Check your internet and try again.");
       setLoading(false);
     }
   }
