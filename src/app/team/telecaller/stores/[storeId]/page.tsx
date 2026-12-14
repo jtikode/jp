@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getOrderStats } from "@/lib/partyStars";
+import { Stars } from "@/components/telecaller/Stars";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
@@ -11,8 +14,10 @@ import { FollowUpSection } from "@/components/followup/FollowUpSection";
 
 export default async function TelecallerStorePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ storeId: string }>;
+  searchParams: Promise<{ from?: string; route?: string }>;
 }) {
   const session = await requireRole(["TELECALLER"]);
   const db = getOrgScopedDb(session.orgId as string);
@@ -20,6 +25,12 @@ export default async function TelecallerStorePage({
   const store = await db.store.findUnique({ where: { id: storeId } });
 
   if (!store) notFound();
+
+  // Which list the telecaller came from, so "back" and "save" return there.
+  const { from, route } = await searchParams;
+  const list = from === "payments" ? "payments" : "orders";
+  const backHref = `/team/telecaller/${list}${route && /^[a-z0-9]+$/i.test(route) ? `/${route}` : ""}`;
+  const stats = (await getOrderStats(session.orgId as string)).stats.get(storeId);
 
   // Highest-value items first, so the telecaller can lead the call by asking
   // about what this store buys the most rather than reading an arbitrary list.
@@ -50,8 +61,14 @@ export default async function TelecallerStorePage({
 
   return (
     <div className="mx-auto max-w-md space-y-4">
+      <Link href={backHref} className="inline-block text-sm font-semibold text-slate-600">
+        ← Back to {list === "payments" ? "payment" : "order"} calls
+      </Link>
       <Card>
-        <p className="font-semibold text-slate-900">{storeLabel(store.name, store.externalCode)}</p>
+        <div className="flex items-start justify-between gap-2">
+          <p className="font-semibold text-slate-900">{storeLabel(store.name, store.externalCode)}</p>
+          <Stars count={stats?.stars ?? 0} />
+        </div>
         <p className="text-sm text-slate-500">{store.address}</p>
         {store.contactPersonName && (
           <p className="mt-1 text-sm text-slate-600">
@@ -192,7 +209,7 @@ export default async function TelecallerStorePage({
       )}
 
       <Card>
-        <TelecallerLogForm storeId={store.id} />
+        <TelecallerLogForm storeId={store.id} returnTo={route ? backHref : undefined} />
       </Card>
     </div>
   );

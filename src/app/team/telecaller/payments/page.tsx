@@ -1,78 +1,82 @@
 import Link from "next/link";
-import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { requireRole } from "@/lib/permissions";
-import { getTelecallerStores } from "@/lib/telecallerStores";
-import { Card } from "@/components/ui/Card";
-import { PaymentCallCard } from "@/components/telecaller/PaymentCallCard";
-import { oldestUnpaidBill } from "@/lib/dueAge";
+import { getTelecallerRoutes, searchStores } from "@/lib/telecallerStores";
+import { getDuesByStore } from "@/lib/telecallerDues";
+import { getCalledToday } from "@/lib/callsToday";
+import { PaymentList } from "@/components/telecaller/PaymentList";
+import { CallSearch } from "@/components/telecaller/CallSearch";
 
-export default async function TelecallerPaymentsPage() {
+const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+export default async function TelecallerPaymentsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const session = await requireRole(["TELECALLER"]);
-  const userId = session.userId as string;
   const orgId = session.orgId as string;
-  const db = getOrgScopedDb(orgId);
+  const query = (await searchParams).q?.trim() ?? "";
 
-  const stores = await getTelecallerStores(orgId, userId);
-  const storeIds = stores.map((s) => s.id);
+  const [{ routes, stores }, dues, called] = await Promise.all([
+    getTelecallerRoutes(orgId, session.userId as string),
+    getDuesByStore(orgId),
+    getCalledToday(orgId),
+  ]);
 
-  const ledgerEntries = await db.ledgerEntry.findMany({
-    where: { storeId: { in: storeIds } },
-    orderBy: { invoiceDate: "asc" },
-  });
+  const found = searchStores(stores, query)
+    .filter((s) => (dues.get(s.id) ?? 0) > 0)
+    .sort((a, b) => (dues.get(b.id) ?? 0) - (dues.get(a.id) ?? 0))
+    .slice(0, 40);
 
-  const entriesByStore = new Map<string, typeof ledgerEntries>();
-  for (const e of ledgerEntries) {
-    const list = entriesByStore.get(e.storeId) ?? [];
-    list.push(e);
-    entriesByStore.set(e.storeId, list);
-  }
-
-  const rows = stores
-    .map((store) => {
-      const entries = entriesByStore.get(store.id) ?? [];
-      const outstanding = entries.reduce((sum, e) => sum + Number(e.outstandingAmount), 0);
-      return { store, entries, outstanding };
+  const rows = routes
+    .map((r) => {
+      const owing = r.storeIds.filter((id) => (dues.get(id) ?? 0) > 0);
+      return {
+        ...r,
+        owing: owing.length,
+        total: owing.reduce((sum, id) => sum + (dues.get(id) ?? 0), 0),
+        calledToday: owing.filter((id) => called.has(id)).length,
+      };
     })
-    .filter((r) => r.outstanding > 0)
-    .sort((a, b) => b.outstanding - a.outstanding);
+    .filter((r) => r.owing > 0)
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
 
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <Link
-        href="/team/telecaller/dashboard"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900"
-      >
-        ← Dashboard
-      </Link>
+      <div>
+        <h1 className="text-xl font-bold text-slate-900">Payment Call List</h1>
+        <p className="text-sm text-slate-500">Pick a route. The biggest dues come first.</p>
+      </div>
+      <CallSearch query={query} />
 
-      <Card>
-        <h1 className="text-lg font-bold text-slate-900">Payment Call List</h1>
-        <p className="text-sm text-slate-500">
-          Sorted by outstanding balance, highest first. &quot;Send Statement&quot; opens WhatsApp
-          with the itemized due amount pre-filled in Marathi.
-        </p>
-      </Card>
-
-      {rows.map(({ store, entries, outstanding }) => (
-        <PaymentCallCard
-          key={store.id}
-          id={store.id}
-          name={store.name}
-          externalCode={store.externalCode}
-          address={store.address}
-          phone={store.phone}
-          outstanding={outstanding}
-          oldestBill={oldestUnpaidBill(entries)}
-          entries={entries.map((e) => ({
-            invoiceNo: e.invoiceNo,
-            invoiceDate: e.invoiceDate,
-            amount: Number(e.amount),
-            outstandingAmount: Number(e.outstandingAmount),
-          }))}
-        />
-      ))}
-      {rows.length === 0 && (
-        <p className="py-6 text-center text-slate-400">No outstanding dues right now.</p>
+      {query ? (
+        <>
+          <Link href="/team/telecaller/payments" className="inline-block text-sm font-semibold text-slate-600">
+            ← All routes
+          </Link>
+          <PaymentList orgId={orgId} stores={found} />
+          {found.length === 0 && <p className="py-6 text-center text-slate-400">No shop with dues matches &quot;{query}&quot;.</p>}
+        </>
+      ) : (
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={`/team/telecaller/payments/${r.id}`}
+                className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm hover:bg-slate-50"
+              >
+                <span>
+                  <span className="block font-bold text-slate-900">{r.name}</span>
+                  <span className="block text-xs text-slate-500">
+                    {r.owing} shops owe
+                    {r.calledToday > 0 && <span className="font-semibold text-green-700"> · ✓ {r.calledToday} called</span>}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="font-bold tabular-nums text-red-700">{inr(r.total)}</span>
+                  <span className="text-lg text-slate-400">›</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+          {rows.length === 0 && <p className="py-6 text-center text-slate-400">No outstanding dues right now.</p>}
+        </ul>
       )}
     </div>
   );

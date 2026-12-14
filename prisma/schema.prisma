@@ -115,6 +115,7 @@ model Organization {
   paymentFollowUps        PaymentFollowUp[]
   partyVisitMarks         PartyVisitMark[]
   partyReminders          PartyReminder[]
+  salesBills              SalesBill[]
 }
 
 // A login that may see only the outstanding bills of certain series (the
@@ -313,6 +314,7 @@ model Store {
   paymentFollowUps  PaymentFollowUp[]
   partyVisitMarks   PartyVisitMark[]
   partyReminders    PartyReminder[]
+  salesBills        SalesBill[]
 
   @@unique([orgId, externalCode])
   @@unique([orgId, loginCode])
@@ -1146,4 +1148,22 @@ model BusinessSnapshot {
   orgId     String   @id
   content   Json
   updatedAt DateTime @default(now()) @updatedAt
+}
+
+// One row per sales bill the app has heard of (from outstanding uploads and
+// the receipt book), used to grade how often each shop orders. A billNo of
+// "MONTH/yyyy-mm" marks a month with sales where no bill number is known, and
+// "FY25/..." a bill from before April 2026.
+model SalesBill {
+  id       String   @id @default(cuid())
+  orgId    String
+  storeId  String
+  billNo   String
+  billDate DateTime
+
+  org   Organization @relation(fields: [orgId], references: [id])
+  store Store        @relation(fields: [storeId], references: [id])
+
+  @@unique([storeId, billNo])
+  @@index([orgId, billDate])
 }

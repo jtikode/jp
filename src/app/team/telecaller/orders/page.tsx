@@ -1,68 +1,79 @@
 import Link from "next/link";
-import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { requireRole } from "@/lib/permissions";
-import { getTelecallerStores } from "@/lib/telecallerStores";
-import { Card } from "@/components/ui/Card";
-import { StoreCard } from "@/components/telecaller/StoreCard";
+import { getTelecallerRoutes, searchStores, type CallStore } from "@/lib/telecallerStores";
+import { getOrderStats } from "@/lib/partyStars";
+import { getCalledToday } from "@/lib/callsToday";
+import { CallRow } from "@/components/telecaller/CallRow";
+import { CallSearch } from "@/components/telecaller/CallSearch";
 
-export default async function TelecallerOrdersPage() {
+export default async function TelecallerOrdersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const session = await requireRole(["TELECALLER"]);
-  const userId = session.userId as string;
   const orgId = session.orgId as string;
-  const db = getOrgScopedDb(orgId);
+  const query = (await searchParams).q?.trim() ?? "";
 
-  const stores = await getTelecallerStores(orgId, userId);
-  const storeIds = stores.map((s) => s.id);
+  const [{ routes, stores, dueToday }, { stats }, called] = await Promise.all([
+    getTelecallerRoutes(orgId, session.userId as string),
+    getOrderStats(orgId),
+    getCalledToday(orgId),
+  ]);
 
-  const lastCalls = await db.telecallerLog.groupBy({
-    by: ["storeId"],
-    where: { storeId: { in: storeIds } },
-    _max: { contactDate: true },
-  });
-  const lastCallByStore = new Map(lastCalls.map((c) => [c.storeId, c._max.contactDate]));
+  const found: CallStore[] = searchStores(stores, query)
+    .sort((a, b) => (stats.get(b.id)?.stars ?? 0) - (stats.get(a.id)?.stars ?? 0) || a.name.localeCompare(b.name))
+    .slice(0, 40);
 
-  // Never-called stores first, then longest-since-called, so the list
-  // itself tells a telecaller who to ring next.
-  const sortedStores = [...stores].sort((a, b) => {
-    const aLast = lastCallByStore.get(a.id)?.getTime() ?? 0;
-    const bLast = lastCallByStore.get(b.id)?.getTime() ?? 0;
-    return aLast - bLast;
-  });
+  const rows = routes
+    .map((r) => ({
+      ...r,
+      buyers: r.storeIds.filter((id) => stats.has(id)).length,
+      calledToday: r.storeIds.filter((id) => called.has(id)).length,
+      today: dueToday.has(r.id),
+    }))
+    .sort((a, b) => Number(b.today) - Number(a.today) || b.buyers - a.buyers || a.name.localeCompare(b.name));
 
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <Link
-        href="/team/telecaller/dashboard"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900"
-      >
-        ← Dashboard
-      </Link>
+      <div>
+        <h1 className="text-xl font-bold text-slate-900">Order Call List</h1>
+        <p className="text-sm text-slate-500">Pick a route. Shops that buy most often come first.</p>
+      </div>
+      <CallSearch query={query} />
 
-      <Card>
-        <h1 className="text-lg font-bold text-slate-900">Order Call List</h1>
-        <p className="text-sm text-slate-500">Never-called and longest-overdue stores first.</p>
-      </Card>
-
-      {sortedStores.map((store) => {
-        const lastCall = lastCallByStore.get(store.id);
-        return (
-          <div key={store.id}>
-            {lastCall && (
-              <p className="mb-1 text-xs text-slate-400">
-                Last called {lastCall.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
-              </p>
-            )}
-            <StoreCard
-              id={store.id}
-              name={store.name}
-              externalCode={store.externalCode}
-              address={store.address}
-              phone={store.phone}
-            />
-          </div>
-        );
-      })}
-      {sortedStores.length === 0 && <p className="py-6 text-center text-slate-400">No stores yet.</p>}
+      {query ? (
+        <>
+          <Link href="/team/telecaller/orders" className="inline-block text-sm font-semibold text-slate-600">
+            ← All routes
+          </Link>
+          <ul className="space-y-2">
+            {found.map((s) => (
+              <CallRow key={s.id} store={s} stats={stats.get(s.id)} href={`/team/telecaller/stores/${s.id}`} />
+            ))}
+          </ul>
+          {found.length === 0 && <p className="py-6 text-center text-slate-400">No shop matches &quot;{query}&quot;.</p>}
+        </>
+      ) : (
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={`/team/telecaller/orders/${r.id}`}
+                className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm hover:bg-slate-50"
+              >
+                <span>
+                  <span className="block font-bold text-slate-900">{r.name}</span>
+                  <span className="block text-xs text-slate-500">
+                    {r.buyers} buyers · {r.storeIds.length} shops
+                  </span>
+                </span>
+                <span className="flex items-center gap-2 text-xs font-semibold">
+                  {r.today && <span className="rounded-full bg-blue-100 px-2 py-1 text-blue-700">Today</span>}
+                  {r.calledToday > 0 && <span className="text-green-700">✓ {r.calledToday} called</span>}
+                  <span className="text-lg text-slate-400">›</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

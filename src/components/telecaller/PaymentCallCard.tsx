@@ -8,6 +8,7 @@ import { DueBadge } from "@/components/followup/DueBadge";
 
 interface PaymentCallCardProps {
   id: string;
+  href?: string;
   name: string;
   externalCode?: string | null;
   address: string;
@@ -19,6 +20,7 @@ interface PaymentCallCardProps {
 
 export function PaymentCallCard({
   id,
+  href,
   name,
   externalCode,
   address,
@@ -29,7 +31,7 @@ export function PaymentCallCard({
 }: PaymentCallCardProps) {
   return (
     <Card>
-      <Link href={`/team/telecaller/stores/${id}`}>
+      <Link href={href ?? `/team/telecaller/stores/${id}`}>
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="font-semibold text-slate-900">{storeLabel(name, externalCode)}</p>

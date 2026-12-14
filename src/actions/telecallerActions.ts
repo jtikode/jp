@@ -44,7 +44,9 @@ export async function logTelecallerContact(
     },
   });
 
-  redirect("/team/telecaller/dashboard?logged=1");
+  // Back to the route being worked through, so the next shop is right there.
+  const returnTo = String(formData.get("returnTo") ?? "");
+  redirect(/^\/team\/telecaller\/(orders|payments)\/[a-z0-9]+$/i.test(returnTo) ? returnTo : "/team/telecaller/dashboard?logged=1");
 }
 
 /** Adds a missing phone number, or corrects the store's phone/contact-person name. */

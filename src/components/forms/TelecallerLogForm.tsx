@@ -18,13 +18,14 @@ const NO_ORDER_REASONS: Array<[string, string]> = [
   ["OTHER", "Other"],
 ];
 
-export function TelecallerLogForm({ storeId }: { storeId: string }) {
+export function TelecallerLogForm({ storeId, returnTo }: { storeId: string; returnTo?: string }) {
   const [state, formAction, pending] = useActionState(logTelecallerContact, initialState);
   const [hasOrder, setHasOrder] = useState(true);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="storeId" value={storeId} />
+      {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
 
       <div className="flex gap-3">
         <label className="flex items-center gap-2 text-sm font-medium text-slate-700">

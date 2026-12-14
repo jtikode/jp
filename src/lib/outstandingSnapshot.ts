@@ -48,10 +48,27 @@ export async function replaceOutstanding(
       // A full report is a few thousand bills; the 5-second default is too short.
       { maxWait: 10_000, timeout: 60_000 },
     );
+    await recordSalesBills(db, opts.orgId, opts.bills);
     return true;
   } catch (error) {
     console.error("Outstanding upload not saved:", error);
     return false;
+  }
+}
+
+// Keeps a lasting note of every bill seen, so the telecaller's order stars stay
+// current after a bill is paid and drops off the outstanding. Never allowed to
+// fail an upload.
+async function recordSalesBills(db: OrgDb, orgId: string, bills: NewBill[]) {
+  try {
+    const data = bills
+      .filter((b) => b.invoiceDate && /^[A-Z]{1,6}\d+$/.test(b.invoiceNo ?? ""))
+      .map((b) => ({ orgId, storeId: b.storeId, billNo: b.invoiceNo as string, billDate: b.invoiceDate as Date }));
+    for (let i = 0; i < data.length; i += 500) {
+      await db.salesBill.createMany({ data: data.slice(i, i + 500), skipDuplicates: true });
+    }
+  } catch (error) {
+    console.error("Sales bills not recorded:", error);
   }
 }
 

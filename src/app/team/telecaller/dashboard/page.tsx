@@ -2,7 +2,9 @@ import Link from "next/link";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { requireRole } from "@/lib/permissions";
 import { getStartOfIstDayUtc, getEndOfIstDayUtc } from "@/lib/istTime";
-import { getTelecallerStores } from "@/lib/telecallerStores";
+import { getTelecallerRoutes } from "@/lib/telecallerStores";
+import { getDuesByStore } from "@/lib/telecallerDues";
+import { getOrderStats } from "@/lib/partyStars";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 
@@ -23,21 +25,17 @@ export default async function TelecallerDashboardPage() {
   const db = getOrgScopedDb(orgId);
   const today = new Date();
 
-  const stores = await getTelecallerStores(orgId, userId);
-  const storeIds = stores.map((s) => s.id);
-
-  const [todayCallCount, outstandingGroups] = await Promise.all([
+  const [{ stores }, { stats }, dues, todayCallCount] = await Promise.all([
+    getTelecallerRoutes(orgId, userId),
+    getOrderStats(orgId),
+    getDuesByStore(orgId),
     db.telecallerLog.count({
       where: { userId, contactDate: { gte: getStartOfIstDayUtc(today), lte: getEndOfIstDayUtc(today) } },
     }),
-    db.ledgerEntry.groupBy({
-      by: ["storeId"],
-      where: { storeId: { in: storeIds } },
-      _sum: { outstandingAmount: true },
-    }),
   ]);
 
-  const storesWithDues = outstandingGroups.filter((g) => Number(g._sum.outstandingAmount ?? 0) > 0).length;
+  const buyers = [...stores.keys()].filter((id) => stats.has(id)).length;
+  const storesWithDues = [...stores.keys()].filter((id) => (dues.get(id) ?? 0) > 0).length;
 
   return (
     <div className="mx-auto max-w-md space-y-3">
@@ -55,7 +53,7 @@ export default async function TelecallerDashboardPage() {
         className="block rounded-xl border-2 border-blue-200 bg-blue-50 p-4 hover:border-blue-400"
       >
         <p className="text-lg font-bold text-blue-900">📋 Order Call List</p>
-        <p className="text-sm text-blue-700">{stores.length} stores to call about ordering</p>
+        <p className="text-sm text-blue-700">Route-wise · {buyers} shops that buy from us</p>
       </Link>
 
       <Link
@@ -63,7 +61,7 @@ export default async function TelecallerDashboardPage() {
         className="block rounded-xl border-2 border-red-200 bg-red-50 p-4 hover:border-red-400"
       >
         <p className="text-lg font-bold text-red-900">💰 Payment Call List</p>
-        <p className="text-sm text-red-700">{storesWithDues} stores with outstanding dues</p>
+        <p className="text-sm text-red-700">Route-wise · {storesWithDues} shops with dues</p>
       </Link>
       <Card>
         <h2 className="mb-1 text-lg font-bold text-slate-900">My Tasks</h2>
