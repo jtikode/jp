@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/permissions";
 import { getTelecallerRoutes, searchStores, type CallStore } from "@/lib/telecallerStores";
 import { getOrderStats } from "@/lib/partyStars";
 import { getCalledToday } from "@/lib/callsToday";
+import { getPaymentStatusByStore } from "@/lib/telecallerDues";
 import { CallRow } from "@/components/telecaller/CallRow";
 import { CallSearch } from "@/components/telecaller/CallSearch";
 
@@ -11,10 +12,11 @@ export default async function TelecallerOrdersPage({ searchParams }: { searchPar
   const orgId = session.orgId as string;
   const query = (await searchParams).q?.trim() ?? "";
 
-  const [{ routes, stores, dueToday }, { stats }, called] = await Promise.all([
+  const [{ routes, stores, dueToday }, { stats }, called, payments] = await Promise.all([
     getTelecallerRoutes(orgId, session.userId as string),
     getOrderStats(orgId),
     getCalledToday(orgId),
+    getPaymentStatusByStore(orgId),
   ]);
 
   const found: CallStore[] = searchStores(stores, query)
@@ -45,7 +47,7 @@ export default async function TelecallerOrdersPage({ searchParams }: { searchPar
           </Link>
           <ul className="space-y-2">
             {found.map((s) => (
-              <CallRow key={s.id} store={s} stats={stats.get(s.id)} href={`/team/telecaller/stores/${s.id}`} />
+              <CallRow key={s.id} store={s} stats={stats.get(s.id)} due={payments.get(s.id)} href={`/team/telecaller/stores/${s.id}`} />
             ))}
           </ul>
           {found.length === 0 && <p className="py-6 text-center text-slate-400">No shop matches &quot;{query}&quot;.</p>}

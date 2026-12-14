@@ -2,6 +2,9 @@ import Link from "next/link";
 import { buildTelLink, buildWhatsAppLink } from "@/lib/waLink";
 import { storeLabel } from "@/lib/storeLabel";
 import { Stars } from "@/components/telecaller/Stars";
+import { DueColourPill } from "@/components/followup/DueBadge";
+import { DUE_HEX, dueColour, dueColourLabels } from "@/lib/dueAge";
+import type { PaymentStatus } from "@/lib/telecallerDues";
 import type { CallStore } from "@/lib/telecallerStores";
 import type { OrderStats } from "@/lib/partyStars";
 
@@ -12,16 +15,22 @@ const perMonthLabel = (n: number) =>
 export function CallRow({
   store,
   stats,
+  due,
   href,
   lastCalled,
 }: {
   store: CallStore;
   stats?: OrderStats;
+  due?: PaymentStatus;
   href: string;
   lastCalled?: string | null;
 }) {
+  const colour = due ? dueColour(due.oldestBill) : null;
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <li
+      className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
+      style={colour ? { borderLeftColor: DUE_HEX[colour], borderLeftWidth: 6 } : undefined}
+    >
       <Link href={href} className="block">
         <span className="flex items-start justify-between gap-2">
           <span className="font-semibold text-slate-900">{storeLabel(store.name, store.externalCode)}</span>
@@ -32,6 +41,16 @@ export function CallRow({
           {stats ? perMonthLabel(stats.perMonth) : "Never bought"}
           {stats?.lastOrder && ` · last order ${stats.lastOrder}`}
           {lastCalled && ` · called ${lastCalled}`}
+        </span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-2">
+          {due && colour ? (
+            <>
+              <DueColourPill colour={colour} label={dueColourLabels()[colour]} />
+              <span className="text-xs font-semibold text-slate-700">₹{Math.round(due.amount).toLocaleString("en-IN")} due</span>
+            </>
+          ) : (
+            <span className="text-xs text-slate-500">No dues</span>
+          )}
         </span>
       </Link>
       {store.phone ? (

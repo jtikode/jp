@@ -5,6 +5,7 @@ import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { getTelecallerRoutes, type CallStore } from "@/lib/telecallerStores";
 import { getOrderStats } from "@/lib/partyStars";
 import { getCalledToday } from "@/lib/callsToday";
+import { getPaymentStatusByStore } from "@/lib/telecallerDues";
 import { CallRow } from "@/components/telecaller/CallRow";
 
 export default async function TelecallerRouteOrdersPage({ params }: { params: Promise<{ routeId: string }> }) {
@@ -12,10 +13,11 @@ export default async function TelecallerRouteOrdersPage({ params }: { params: Pr
   const orgId = session.orgId as string;
   const { routeId } = await params;
 
-  const [{ routes, stores }, { stats }, called] = await Promise.all([
+  const [{ routes, stores }, { stats }, called, payments] = await Promise.all([
     getTelecallerRoutes(orgId, session.userId as string),
     getOrderStats(orgId),
     getCalledToday(orgId),
+    getPaymentStatusByStore(orgId),
   ]);
   const route = routes.find((r) => r.id === routeId);
   if (!route) notFound();
@@ -53,6 +55,7 @@ export default async function TelecallerRouteOrdersPage({ params }: { params: Pr
         key={s.id}
         store={s}
         stats={stats.get(s.id)}
+        due={payments.get(s.id)}
         href={`/team/telecaller/stores/${s.id}?from=orders&route=${routeId}`}
         lastCalled={
           called.has(s.id)

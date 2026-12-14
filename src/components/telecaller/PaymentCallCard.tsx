@@ -5,6 +5,7 @@ import type { StatementLine } from "@/lib/statementMessage";
 import { SendStatementButton } from "@/components/team/SendStatementButton";
 import { storeLabel } from "@/lib/storeLabel";
 import { DueBadge } from "@/components/followup/DueBadge";
+import { DUE_HEX, dueColour } from "@/lib/dueAge";
 
 interface PaymentCallCardProps {
   id: string;
@@ -30,7 +31,7 @@ export function PaymentCallCard({
   entries,
 }: PaymentCallCardProps) {
   return (
-    <Card>
+    <Card style={{ borderLeftColor: DUE_HEX[dueColour(oldestBill)], borderLeftWidth: 6 }}>
       <Link href={href ?? `/team/telecaller/stores/${id}`}>
         <div className="flex items-start justify-between gap-2">
           <div>
