@@ -20,6 +20,7 @@ import { LoginActivitySections } from "@/components/admin/LoginActivitySections"
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
 import { BusinessLineOutstanding } from "@/components/admin/BusinessLineOutstanding";
 import { BusinessPicture } from "@/components/admin/BusinessPicture";
+import { SalesReports } from "@/components/admin/SalesReports";
 import { storeLabel } from "@/lib/storeLabel";
 
 const RANGES = [
@@ -33,6 +34,7 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigi
 const VIEWS = [
   { key: "daily", label: "Daily", href: "/team/admin/dashboard" },
   { key: "picture", label: "Business picture", href: "/team/admin/dashboard?view=picture" },
+  { key: "reports", label: "Sales reports", href: "/team/admin/dashboard?view=reports" },
 ] as const;
 
 function DashboardTabs({ active }: { active: (typeof VIEWS)[number]["key"] }) {
@@ -70,6 +72,16 @@ export default async function AdminDashboardPage({
         <DashboardTabs active="picture" />
         <Suspense fallback={<Card><p className="text-sm text-slate-500">Loading the business picture...</p></Card>}>
           <BusinessPicture orgId={session.orgId} />
+        </Suspense>
+      </div>
+    );
+  }
+  if (params.view === "reports") {
+    return (
+      <div className="mx-auto max-w-6xl space-y-6">
+        <DashboardTabs active="reports" />
+        <Suspense fallback={<Card><p className="text-sm text-slate-500">Loading the sales reports...</p></Card>}>
+          <SalesReports orgId={session.orgId} />
         </Suspense>
       </div>
     );
