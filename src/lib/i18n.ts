@@ -418,8 +418,8 @@ export const translations = {
     en: "Notifications are blocked in your browser settings",
     mr: "तुमच्या ब्राउझर सेटिंगमध्ये सूचना बंद आहेत",
   },
-  shop_menu_fast_order: { en: "My Items", mr: "माझा माल" },
-  shop_fast_order_heading: { en: "My Items", mr: "माझा माल" },
+  shop_menu_fast_order: { en: "Items You Need", mr: "तुम्हाला लागणारी औषधे" },
+  shop_fast_order_heading: { en: "Items You Need", mr: "तुम्हाला लागणारी औषधे" },
   shop_fast_order_subtitle: {
     en: "Your regular items, just enter quantity and go.",
     mr: "तुमचा नियमित माल, फक्त प्रमाण टाका आणि पुढे जा.",
