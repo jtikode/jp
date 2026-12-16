@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CONTACT_RESULTS } from "@/lib/contactResults";
 
 export const createEmployeeSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters."),
@@ -74,8 +75,11 @@ export const createTaskSchema = z.object({
   dayOfMonth: optionalNumber,
 });
 
+const contactResult = z.enum(CONTACT_RESULTS, { message: "Choose whom you met." });
+
 export const telecallerLogSchema = z.object({
   storeId: z.string().min(1),
+  contactResult,
   orderAmount: optionalNumber,
   paymentPromise: optionalString,
   collectionAmount: optionalNumber,
@@ -87,6 +91,7 @@ export const telecallerLogSchema = z.object({
 
 export const visitSchema = z.object({
   storeId: z.string().min(1),
+  contactResult,
   latitude: z.coerce.number(),
   longitude: z.coerce.number(),
   collectionAmount: optionalNumber,

@@ -32,6 +32,7 @@ export async function submitVisit(
 
   const parsed = visitSchema.safeParse({
     storeId: formData.get("storeId"),
+    contactResult: formData.get("contactResult"),
     latitude: formData.get("latitude"),
     longitude: formData.get("longitude"),
     collectionAmount: formData.get("collectionAmount"),
@@ -77,6 +78,9 @@ export async function submitVisit(
   const buffer = Buffer.from(await photo.arrayBuffer());
   const photoUrl = await uploadPhoto(`visit-${Date.now()}-${photo.name}`, buffer, photo.type);
 
+  const shut = parsed.data.contactResult === "SHOP_CLOSED";
+  const hasOrder = !shut && parsed.data.hasOrder;
+
   await db.visit.create({
     data: {
       orgId: session.orgId,
@@ -87,10 +91,11 @@ export async function submitVisit(
       longitude: parsed.data.longitude,
       photoUrl,
       collectionAmount: parsed.data.collectionAmount,
-      orderAmount: parsed.data.orderAmount,
-      hasOrder: parsed.data.hasOrder,
+      orderAmount: hasOrder ? parsed.data.orderAmount : undefined,
+      hasOrder,
       hasDiscount: parsed.data.hasDiscount,
-      noOrderReason: parsed.data.hasOrder ? undefined : parsed.data.noOrderReason,
+      contactResult: parsed.data.contactResult,
+      noOrderReason: hasOrder ? undefined : shut ? "STORE_CLOSED" : parsed.data.noOrderReason,
       notes: parsed.data.notes,
     },
   });

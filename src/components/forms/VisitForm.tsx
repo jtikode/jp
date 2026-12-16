@@ -10,6 +10,8 @@ import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { t, type Lang } from "@/lib/i18n";
+import { ContactResultPicker } from "@/components/forms/ContactResultPicker";
+import type { ContactResultValue } from "@/lib/contactResults";
 
 const initialState = { ok: false, error: undefined };
 
@@ -30,8 +32,14 @@ export function VisitForm({ storeId, lang }: { storeId: string; lang: Lang }) {
   const [photoReady, setPhotoReady] = useState(false);
   const [hasOrder, setHasOrder] = useState(true);
   const [hasDiscount, setHasDiscount] = useState(false);
+  const [result, setResult] = useState<ContactResultValue | "">("");
 
-  const canSubmit = Boolean(coords) && photoReady && !pending;
+  const shut = result === "SHOP_CLOSED";
+  // A closed shop already says why; "owner not available" makes no sense once met.
+  const reasons = NO_ORDER_REASONS.filter(
+    ([value]) => value !== "STORE_CLOSED" && !(value === "OWNER_NOT_AVAILABLE" && result === "MET_OWNER"),
+  );
+  const canSubmit = Boolean(coords) && photoReady && result !== "" && !pending;
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
@@ -41,6 +49,18 @@ export function VisitForm({ storeId, lang }: { storeId: string; lang: Lang }) {
 
       <GeolocationCapture lang={lang} onCapture={(lat, lng) => setCoords({ lat, lng })} />
       <CameraCapture lang={lang} onCapture={() => setPhotoReady(true)} />
+
+      <ContactResultPicker
+        question={t(lang, "whom_met")}
+        labels={{
+          MET_OWNER: t(lang, "result_met_owner"),
+          OWNER_NOT_AVAILABLE: t(lang, "result_owner_not_available"),
+          OWNER_BUSY: t(lang, "result_owner_busy"),
+          SHOP_CLOSED: t(lang, "reason_store_closed"),
+        }}
+        value={result}
+        onChange={setResult}
+      />
 
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">
@@ -77,30 +97,34 @@ export function VisitForm({ storeId, lang }: { storeId: string; lang: Lang }) {
         </div>
       </div>
 
-      <div className="flex gap-3">
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-          <input
-            type="radio"
-            name="hasOrder"
-            value="true"
-            checked={hasOrder}
-            onChange={() => setHasOrder(true)}
-          />
-          {t(lang, "order_placed")}
-        </label>
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-          <input
-            type="radio"
-            name="hasOrder"
-            value="false"
-            checked={!hasOrder}
-            onChange={() => setHasOrder(false)}
-          />
-          {t(lang, "no_order")}
-        </label>
-      </div>
+      {shut ? (
+        <input type="hidden" name="hasOrder" value="false" />
+      ) : (
+        <div className="flex gap-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input
+              type="radio"
+              name="hasOrder"
+              value="true"
+              checked={hasOrder}
+              onChange={() => setHasOrder(true)}
+            />
+            {t(lang, "order_placed")}
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input
+              type="radio"
+              name="hasOrder"
+              value="false"
+              checked={!hasOrder}
+              onChange={() => setHasOrder(false)}
+            />
+            {t(lang, "no_order")}
+          </label>
+        </div>
+      )}
 
-      {hasOrder ? (
+      {shut ? null : hasOrder ? (
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">
             {t(lang, "order_amount")}
@@ -114,7 +138,7 @@ export function VisitForm({ storeId, lang }: { storeId: string; lang: Lang }) {
             <option value="" disabled>
               {t(lang, "choose_a_reason")}
             </option>
-            {NO_ORDER_REASONS.map(([value, key]) => (
+            {reasons.map(([value, key]) => (
               <option key={value} value={value}>
                 {t(lang, key)}
               </option>

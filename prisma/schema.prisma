@@ -49,6 +49,14 @@ enum NoOrderReason {
   OTHER
 }
 
+// Whom the salesman or telecaller actually reached at the shop.
+enum ContactResult {
+  MET_OWNER
+  OWNER_NOT_AVAILABLE
+  OWNER_BUSY
+  SHOP_CLOSED
+}
+
 enum OrderStatus {
   PENDING
   CONFIRMED
@@ -356,6 +364,8 @@ model Visit {
   hasOrder         Boolean        @default(false)
   hasDiscount      Boolean        @default(false)
   noOrderReason    NoOrderReason?
+  // Null on visits recorded before this was asked.
+  contactResult    ContactResult?
   notes            String?
   createdAt        DateTime       @default(now())
 
@@ -408,6 +418,7 @@ model TelecallerLog {
   collectionAmount Decimal?
   hasOrder         Boolean        @default(false)
   noOrderReason    NoOrderReason?
+  contactResult    ContactResult?
   noPaymentReason  String?
   complaintNotes   String?
   createdAt        DateTime       @default(now())

@@ -131,6 +131,10 @@ export const translations = {
   reason_payment_dispute: { en: "Payment dispute", mr: "पेमेंट वाद" },
   reason_competitor_stocked: { en: "Competitor stocked", mr: "स्पर्धकाकडून माल घेतला" },
   reason_other: { en: "Other", mr: "इतर" },
+  whom_met: { en: "Whom did you meet?", mr: "कोणाला भेटलात?" },
+  result_met_owner: { en: "Met owner", mr: "मालक भेटले" },
+  result_owner_not_available: { en: "Owner not there", mr: "मालक नव्हते" },
+  result_owner_busy: { en: "Owner busy", mr: "मालक व्यस्त होते" },
 
   // --- Near expiry / Regular items pages ---
   near_expiry_heading: { en: "Near-Expiry Stock", mr: "एक्सपायरी जवळ असलेला माल" },

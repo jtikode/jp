@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
+import { ContactResultPicker } from "@/components/forms/ContactResultPicker";
+import { CALL_RESULT_LABELS, type ContactResultValue } from "@/lib/contactResults";
 
 const initialState = { ok: false, error: undefined };
 
@@ -21,36 +23,48 @@ const NO_ORDER_REASONS: Array<[string, string]> = [
 export function TelecallerLogForm({ storeId, returnTo }: { storeId: string; returnTo?: string }) {
   const [state, formAction, pending] = useActionState(logTelecallerContact, initialState);
   const [hasOrder, setHasOrder] = useState(true);
+  const [result, setResult] = useState<ContactResultValue | "">("");
+
+  const shut = result === "SHOP_CLOSED";
+  const reasons = NO_ORDER_REASONS.filter(
+    ([value]) => value !== "STORE_CLOSED" && !(value === "OWNER_NOT_AVAILABLE" && result === "MET_OWNER"),
+  );
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="storeId" value={storeId} />
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
 
-      <div className="flex gap-3">
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-          <input
-            type="radio"
-            name="hasOrder"
-            value="true"
-            checked={hasOrder}
-            onChange={() => setHasOrder(true)}
-          />
-          Order placed
-        </label>
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-          <input
-            type="radio"
-            name="hasOrder"
-            value="false"
-            checked={!hasOrder}
-            onChange={() => setHasOrder(false)}
-          />
-          No order
-        </label>
-      </div>
+      <ContactResultPicker question="Whom did you speak to?" labels={CALL_RESULT_LABELS} value={result} onChange={setResult} />
 
-      {hasOrder ? (
+      {shut ? (
+        <input type="hidden" name="hasOrder" value="false" />
+      ) : (
+        <div className="flex gap-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input
+              type="radio"
+              name="hasOrder"
+              value="true"
+              checked={hasOrder}
+              onChange={() => setHasOrder(true)}
+            />
+            Order placed
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input
+              type="radio"
+              name="hasOrder"
+              value="false"
+              checked={!hasOrder}
+              onChange={() => setHasOrder(false)}
+            />
+            No order
+          </label>
+        </div>
+      )}
+
+      {shut ? null : hasOrder ? (
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">Order Amount</label>
           <Input name="orderAmount" type="number" step="0.01" min="0" placeholder="0.00" />
@@ -62,7 +76,7 @@ export function TelecallerLogForm({ storeId, returnTo }: { storeId: string; retu
             <option value="" disabled>
               Choose a reason
             </option>
-            {NO_ORDER_REASONS.map(([value, label]) => (
+            {reasons.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>

@@ -72,6 +72,10 @@ export default async function SalesmanHomePage() {
         </span>
         <span className="font-semibold text-blue-700">My performance →</span>
       </Link>
+      <Link href="/team/salesman/credit-map" className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 text-sm shadow-sm">
+        <span className="text-slate-600">Parties that owe money, on the map</span>
+        <span className="font-semibold text-blue-700">My Credit Map →</span>
+      </Link>
       <RouteOutstandingList routes={routes} />
     </div>
   );

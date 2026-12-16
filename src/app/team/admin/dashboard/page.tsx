@@ -163,6 +163,15 @@ export default async function AdminDashboardPage({
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <DashboardTabs active="daily" />
+      <Link href="/team/admin/credit-map">
+        <Card className="flex items-center justify-between gap-3 hover:bg-slate-50">
+          <div>
+            <p className="font-bold text-slate-900">Credit Party Map</p>
+            <p className="text-sm text-slate-500">See every party that owes money on the map, coloured by payment age or route.</p>
+          </div>
+          <span className="shrink-0 text-sm font-semibold text-blue-700">Open map →</span>
+        </Card>
+      </Link>
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-900">Orders Received on the App</h2>

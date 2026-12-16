@@ -28,6 +28,8 @@ const GROUPS: NavGroup[] = [
       { href: "/team/admin/intelligence", label: "Intelligence" },
       { href: "/team/admin/ai-reports", label: "AI Reports" },
       { href: "/team/admin/outstanding", label: "Outstanding" },
+      { href: "/team/admin/credit-map", label: "Credit Map" },
+      { href: "/team/visits", label: "Visit Tags" },
       { href: "/team/admin/payments", label: "Payments" },
       { href: "/team/admin/settings", label: "Settings" },
     ],

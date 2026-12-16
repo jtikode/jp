@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/permissions";
 import { Card } from "@/components/ui/Card";
 import { VisitForm } from "@/components/forms/VisitForm";
 import { FollowUpSection } from "@/components/followup/FollowUpSection";
+import { ContactHistory } from "@/components/visits/ContactHistory";
 import { storeLabel } from "@/lib/storeLabel";
 import { getLang } from "@/lib/langCookie";
 import { t } from "@/lib/i18n";
@@ -54,6 +55,8 @@ export default async function StoreVisitPage({
           </div>
         )}
       </Card>
+
+      <ContactHistory storeId={store.id} />
 
       <FollowUpSection storeId={store.id} />
 

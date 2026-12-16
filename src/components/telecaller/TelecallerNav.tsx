@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/team/telecaller/payments", label: "Payment Calls" },
   { href: "/team/outstanding", label: "Outstanding" },
   { href: "/team/followups", label: "Follow-up" },
+  { href: "/team/visits", label: "Visit Tags" },
   { href: "/team/telecaller/shop-orders", label: "Orders" },
   { href: "/team/telecaller/uploads", label: "Uploads" },
   { href: "/team/telecaller/routes", label: "Routes" },

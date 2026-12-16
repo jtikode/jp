@@ -16,6 +16,7 @@ export async function logTelecallerContact(
 
   const parsed = telecallerLogSchema.safeParse({
     storeId: formData.get("storeId"),
+    contactResult: formData.get("contactResult"),
     orderAmount: formData.get("orderAmount"),
     paymentPromise: formData.get("paymentPromise"),
     collectionAmount: formData.get("collectionAmount"),
@@ -29,16 +30,19 @@ export async function logTelecallerContact(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the details." };
   }
 
+  const hasOrder = parsed.data.contactResult !== "SHOP_CLOSED" && parsed.data.hasOrder;
+
   await db.telecallerLog.create({
     data: {
       orgId: session.orgId,
       userId: session.userId as string,
       storeId: parsed.data.storeId,
-      orderAmount: parsed.data.orderAmount,
+      orderAmount: hasOrder ? parsed.data.orderAmount : undefined,
       paymentPromise: parsed.data.paymentPromise,
       collectionAmount: parsed.data.collectionAmount,
-      hasOrder: parsed.data.hasOrder,
-      noOrderReason: parsed.data.hasOrder ? undefined : parsed.data.noOrderReason,
+      hasOrder,
+      contactResult: parsed.data.contactResult,
+      noOrderReason: hasOrder ? undefined : parsed.data.noOrderReason,
       noPaymentReason: parsed.data.noPaymentReason,
       complaintNotes: parsed.data.complaintNotes,
     },
