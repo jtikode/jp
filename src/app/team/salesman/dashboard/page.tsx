@@ -5,7 +5,8 @@ import { RouteOutstandingList, type HomeRoute } from "@/components/salesman/Rout
 import { InstallAppButton } from "@/components/salesman/InstallAppButton";
 import { DueReminders } from "@/components/salesman/DueReminders";
 import { getMyDueReminders } from "@/actions/fieldActions";
-import { getStartOfIstDayUtc } from "@/lib/istTime";
+import { getStartOfIstDayUtc, getStartOfIstMonthUtc, getEndOfIstMonthUtc } from "@/lib/istTime";
+import { countVisitSplit } from "@/lib/visitSplit";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,11 @@ export default async function SalesmanHomePage() {
   const dueByStore = new Map(sums.map((s) => [s.storeId, Number(s._sum.outstandingAmount ?? 0)]));
 
   const dayStart = getStartOfIstDayUtc();
+  const now = new Date();
+  const [splitToday, splitMonth] = await Promise.all([
+    countVisitSplit(me.orgId, me.userId, dayStart, now),
+    countVisitSplit(me.orgId, me.userId, getStartOfIstMonthUtc(now), getEndOfIstMonthUtc(now)),
+  ]);
   const [due, todayMarks] = await Promise.all([
     getMyDueReminders(),
     db.partyVisitMark.groupBy({ by: ["outcome"], where: { userId: me.userId, createdAt: { gte: dayStart } }, _count: { _all: true } }),
@@ -72,6 +78,27 @@ export default async function SalesmanHomePage() {
         </span>
         <span className="font-semibold text-blue-700">My performance →</span>
       </Link>
+      <div className="rounded-xl bg-white px-4 py-3 shadow-sm">
+        <p className="mb-2 text-sm font-bold text-slate-900">Retailer visits</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg bg-blue-50 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">Existing (with dues)</p>
+            <p className="text-3xl font-extrabold text-slate-900">{splitToday.existing}</p>
+            <p className="text-xs text-slate-500">today · {splitMonth.existing} this month</p>
+          </div>
+          <div className="rounded-lg bg-green-50 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-green-800">New / zero dues</p>
+            <p className="text-3xl font-extrabold text-slate-900">{splitToday.fresh}</p>
+            <p className="text-xs text-slate-500">today · {splitMonth.fresh} this month</p>
+          </div>
+        </div>
+        <Link
+          href="/team/salesman/stores/new"
+          className="mt-3 flex min-h-11 items-center justify-center rounded-lg border-2 border-blue-600 text-sm font-bold text-blue-700 hover:bg-blue-50"
+        >
+          + Add new retailer
+        </Link>
+      </div>
       <Link href="/team/salesman/credit-map" className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 text-sm shadow-sm">
         <span className="text-slate-600">Parties that owe money, on the map</span>
         <span className="font-semibold text-blue-700">My Credit Map →</span>

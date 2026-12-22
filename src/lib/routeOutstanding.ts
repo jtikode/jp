@@ -18,6 +18,8 @@ export interface PartyOutstanding {
   outstanding: number;
   bills: number;
   oldestBill: Date | null;
+  // Position on the route's visit order; null if never arranged.
+  visitSequence?: number | null;
 }
 
 // Every store that belongs to a route: stores whose own route is this one,
@@ -33,13 +35,13 @@ export async function storeIdsOfRoute(orgId: string, routeId: string): Promise<s
 
 // Party-wise outstanding for one route, biggest dues first. Parties with
 // nothing outstanding are counted but not listed.
-export async function getRouteOutstanding(orgId: string, routeId: string) {
+export async function getRouteOutstanding(orgId: string, routeId: string, order: "dues" | "visit" = "dues") {
   const db = getOrgScopedDb(orgId);
   const storeIds = await storeIdsOfRoute(orgId, routeId);
   if (storeIds.length === 0) return { parties: [] as PartyOutstanding[], total: 0, partyCount: 0 };
 
-  const [stores, sums, oldest] = await Promise.all([
-    db.store.findMany({ where: { id: { in: storeIds } }, select: { id: true, name: true, externalCode: true } }),
+  const [stores, sums, oldest, listed] = await Promise.all([
+    db.store.findMany({ where: { id: { in: storeIds } }, select: { id: true, name: true, externalCode: true, routeId: true, visitSequence: true } }),
     db.ledgerEntry.groupBy({
       by: ["storeId"],
       where: { storeId: { in: storeIds } },
@@ -47,8 +49,13 @@ export async function getRouteOutstanding(orgId: string, routeId: string) {
       _count: true,
     }),
     oldestUnpaidByStore(orgId, storeIds),
+    db.routeStore.findMany({ where: { routeId }, select: { storeId: true, visitSequence: true } }),
   ]);
   const sumByStore = new Map(sums.map((s) => [s.storeId, s]));
+  // The visit order: the route list's number first, else the shop's own number when this is its main route.
+  const listedSeq = new Map(listed.map((r) => [r.storeId, r.visitSequence]));
+  const seqOf = (s: { id: string; routeId: string | null; visitSequence: number | null }) =>
+    listedSeq.get(s.id) ?? (s.routeId === routeId ? s.visitSequence : null);
 
   const parties: PartyOutstanding[] = [];
   for (const s of stores) {
@@ -62,9 +69,22 @@ export async function getRouteOutstanding(orgId: string, routeId: string) {
       outstanding: amount,
       bills: row?._count ?? 0,
       oldestBill: oldest.get(s.id) ?? null,
+      visitSequence: seqOf(s),
     });
   }
-  parties.sort((a, b) => b.outstanding - a.outstanding);
+  if (order === "visit") {
+    parties.sort((a, b) => {
+      const x = a.visitSequence ?? null;
+      const y = b.visitSequence ?? null;
+      if (x === null && y !== null) return 1;
+      if (y === null && x !== null) return -1;
+      if (x !== null && y !== null && x !== y) return x - y;
+      // Same tie-break as moveInVisitOrder, so the arrows act on the order shown here.
+      return a.name.localeCompare(b.name);
+    });
+  } else {
+    parties.sort((a, b) => b.outstanding - a.outstanding);
+  }
   return { parties, total: parties.reduce((a, p) => a + p.outstanding, 0), partyCount: stores.length };
 }
 

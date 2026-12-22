@@ -55,6 +55,14 @@ export default async function SalesmanOutstandingPage({ searchParams }: { search
         <Link href="/team/followups" className="mt-1 inline-block text-sm font-semibold text-blue-700 hover:underline">
           Payment follow-up chart →
         </Link>
+        {session.role === "SALESMAN" && (
+          <Link
+            href="/team/salesman/stores/new"
+            className="mt-3 flex min-h-11 items-center justify-center rounded-lg border-2 border-blue-600 px-4 text-sm font-bold text-blue-700 hover:bg-blue-50"
+          >
+            + Add new retailer
+          </Link>
+        )}
         <form method="get" className="mt-3 flex gap-2">
           <input
             name="q"
