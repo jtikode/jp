@@ -88,6 +88,6 @@ export async function addFollowUp(input: AddFollowUpInput): Promise<{ ok: boolea
   revalidatePath(`/team/admin/outstanding/${data.storeId}`);
   revalidatePath(`/team/telecaller/stores/${data.storeId}`);
   revalidatePath(`/team/salesman/stores/${data.storeId}/visit`);
-  revalidatePath("/team/admin/control-room");
+  revalidatePath("/team/admin/dashboard");
   return { ok: true };
 }

@@ -22,7 +22,6 @@ const GROUPS: NavGroup[] = [
     label: "Overview",
     items: [
       { href: "/team/admin/dashboard", label: "Dashboard" },
-      { href: "/team/admin/control-room", label: "Business Dashboard" },
       { href: "/team/followups", label: "Payment Follow-up" },
       { href: "/team/admin/calendar", label: "Calendar" },
       { href: "/team/admin/intelligence", label: "Intelligence" },

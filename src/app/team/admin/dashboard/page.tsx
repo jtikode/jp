@@ -22,6 +22,7 @@ import { BusinessLineOutstanding } from "@/components/admin/BusinessLineOutstand
 import { BusinessPicture } from "@/components/admin/BusinessPicture";
 import { SalesReports } from "@/components/admin/SalesReports";
 import { storeLabel } from "@/lib/storeLabel";
+import { BusinessDashboardSection, type BusinessTab } from "@/components/admin/controlRoom/BusinessDashboardSection";
 
 const RANGES = [
   { key: "day", label: "Today" },
@@ -32,18 +33,31 @@ const RANGES = [
 const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
 const VIEWS = [
-  { key: "daily", label: "Daily", href: "/team/admin/dashboard" },
-  { key: "picture", label: "Business picture", href: "/team/admin/dashboard?view=picture" },
-  { key: "reports", label: "Sales reports", href: "/team/admin/dashboard?view=reports" },
+  { key: "daily", label: "Daily" },
+  { key: "picture", label: "Business picture" },
+  { key: "reports", label: "Sales reports" },
 ] as const;
 
-function DashboardTabs({ active }: { active: (typeof VIEWS)[number]["key"] }) {
+type View = (typeof VIEWS)[number]["key"];
+
+// Keeps the business dashboard tab when something lower on the page changes.
+function dashboardHref(query: { tab: BusinessTab; view?: View; range?: string }) {
+  const search = new URLSearchParams();
+  if (query.tab === "operations") search.set("tab", query.tab);
+  if (query.view && query.view !== "daily") search.set("view", query.view);
+  if (query.range) search.set("range", query.range);
+  const text = search.toString();
+  return text ? `/team/admin/dashboard?${text}` : "/team/admin/dashboard";
+}
+
+function DashboardTabs({ active, tab }: { active: View; tab: BusinessTab }) {
   return (
     <nav className="flex gap-1 rounded-xl bg-slate-100 p-1" aria-label="Dashboard view">
       {VIEWS.map((v) => (
         <Link
           key={v.key}
-          href={v.href}
+          href={dashboardHref({ tab, view: v.key })}
+          scroll={false}
           aria-current={active === v.key ? "page" : undefined}
           className={
             active === v.key
@@ -64,28 +78,44 @@ export default async function AdminDashboardPage({
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
   const session = await requireRole(["ADMIN"]);
-  const db = getOrgScopedDb(session.orgId);
   const params = await searchParams;
-  if (params.view === "picture") {
-    return (
-      <div className="mx-auto max-w-6xl space-y-6">
-        <DashboardTabs active="picture" />
-        <Suspense fallback={<Card><p className="text-sm text-slate-500">Loading the business picture...</p></Card>}>
-          <BusinessPicture orgId={session.orgId} />
+  const tab: BusinessTab = params.tab === "operations" ? "operations" : "collections";
+  const view: View = params.view === "picture" ? "picture" : params.view === "reports" ? "reports" : "daily";
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <BusinessDashboardSection
+        orgId={session.orgId}
+        tab={tab}
+        hrefFor={(next) => dashboardHref({ tab: next, view, range: params.range })}
+      />
+
+      <div className="space-y-6 border-t-4 border-slate-200 pt-6">
+        <DashboardTabs active={view} tab={tab} />
+        <Suspense key={view} fallback={<Card><p className="text-sm text-slate-500">Loading the dashboard...</p></Card>}>
+          {view === "picture" ? (
+            <BusinessPicture orgId={session.orgId} />
+          ) : view === "reports" ? (
+            <SalesReports orgId={session.orgId} />
+          ) : (
+            <Daily orgId={session.orgId} params={params} tab={tab} />
+          )}
         </Suspense>
       </div>
-    );
-  }
-  if (params.view === "reports") {
-    return (
-      <div className="mx-auto max-w-6xl space-y-6">
-        <DashboardTabs active="reports" />
-        <Suspense fallback={<Card><p className="text-sm text-slate-500">Loading the sales reports...</p></Card>}>
-          <SalesReports orgId={session.orgId} />
-        </Suspense>
-      </div>
-    );
-  }
+    </div>
+  );
+}
+
+async function Daily({
+  orgId,
+  params,
+  tab,
+}: {
+  orgId: string;
+  params: { [key: string]: string | undefined };
+  tab: BusinessTab;
+}) {
+  const db = getOrgScopedDb(orgId);
   const today = new Date();
   const monthStart = getStartOfIstMonthUtc(today);
   const monthEnd = getEndOfIstMonthUtc(today);
@@ -98,7 +128,7 @@ export default async function AdminDashboardPage({
   const [routes, employees, records, salesmen, todayAgg, monthAgg, targets, orderTotals, cancelledCount, recentOrders] = await Promise.all([
     db.route.findMany({ orderBy: { name: "asc" } }),
     db.user.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
-    getUnifiedRecords(session.orgId, params),
+    getUnifiedRecords(orgId, params),
     db.user.findMany({ where: { role: "SALESMAN", active: true }, orderBy: { name: "asc" } }),
     db.visit.groupBy({
       by: ["userId"],
@@ -161,8 +191,7 @@ export default async function AdminDashboardPage({
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <DashboardTabs active="daily" />
+    <div className="space-y-6">
       <Link href="/team/admin/credit-map">
         <Card className="flex items-center justify-between gap-3 hover:bg-slate-50">
           <div>
@@ -179,7 +208,8 @@ export default async function AdminDashboardPage({
             {RANGES.map((r) => (
               <Link
                 key={r.key}
-                href={`/team/admin/dashboard?range=${r.key}`}
+                href={dashboardHref({ tab, range: r.key })}
+                scroll={false}
                 role="tab"
                 aria-selected={range === r.key}
                 className={
@@ -211,7 +241,7 @@ export default async function AdminDashboardPage({
       </Card>
 
       <Suspense fallback={<Card><p className="text-sm text-slate-500">Loading outstanding by business...</p></Card>}>
-        <BusinessLineOutstanding orgId={session.orgId} />
+        <BusinessLineOutstanding orgId={orgId} />
       </Suspense>
 
       <Card className="overflow-x-auto">
@@ -319,13 +349,15 @@ export default async function AdminDashboardPage({
         <SalesmanGlanceTable rows={glanceRows} />
       </Card>
 
-      <Card>
-        <FilterBar
-          routes={routes.map((r) => ({ id: r.id, label: r.name }))}
-          employees={employees.map((e) => ({ id: e.id, label: `${e.name} (${e.role})` }))}
-          values={params}
-        />
-      </Card>
+      <div id="activity">
+        <Card>
+          <FilterBar
+            routes={routes.map((r) => ({ id: r.id, label: r.name }))}
+            employees={employees.map((e) => ({ id: e.id, label: `${e.name} (${e.role})` }))}
+            values={params}
+          />
+        </Card>
+      </div>
 
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -351,7 +383,7 @@ export default async function AdminDashboardPage({
       </Card>
 
       <Suspense fallback={<Card><p className="text-sm text-slate-500">Loading app adoption and login activity...</p></Card>}>
-        <LoginActivitySections orgId={session.orgId} />
+        <LoginActivitySections orgId={orgId} />
       </Suspense>
     </div>
   );

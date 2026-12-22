@@ -15,6 +15,7 @@ interface FilterBarProps {
     routeId?: string;
     employeeId?: string;
     attendanceStatus?: string;
+    tab?: string;
   };
 }
 
@@ -28,7 +29,8 @@ const ATTENDANCE_STATUSES = [
 
 export function FilterBar({ routes, employees, values }: FilterBarProps) {
   return (
-    <form method="get" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <form method="get" action="/team/admin/dashboard#activity" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {values.tab === "operations" && <input type="hidden" name="tab" value="operations" />}
       <div>
         <label className="mb-1 block text-xs font-medium text-slate-500">From</label>
         <input
@@ -90,7 +92,7 @@ export function FilterBar({ routes, employees, values }: FilterBarProps) {
           Apply filters
         </Button>
         <a
-          href="/team/admin/dashboard"
+          href="/team/admin/dashboard#activity"
           className="flex min-h-11 items-center rounded-xl border-2 border-slate-300 px-6 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           Clear

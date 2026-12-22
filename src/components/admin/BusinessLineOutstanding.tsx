@@ -116,8 +116,8 @@ export async function BusinessLineOutstanding({ orgId }: { orgId: string }) {
       </div>
 
       <p className="mt-3 text-sm">
-        <Link href="/team/admin/control-room" className="font-semibold text-blue-700 hover:underline">
-          See which parties owe it on the Business Dashboard →
+        <Link href="/team/admin/dashboard#business" className="font-semibold text-blue-700 hover:underline">
+          See which parties owe it, at the top of this page ↑
         </Link>
       </p>
     </Card>
