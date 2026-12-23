@@ -22,14 +22,22 @@ export const OUTCOMES = {
   NOTE: "Note",
 } as const;
 
+// Saved only by the salesman follow-up screen, not offered in the follow-up form.
+const COUNTER_OUTCOMES: Record<string, string> = {
+  PAY_ONLINE: "Will send payment online",
+  ORDER_YES: "Yes order",
+  ORDER_NO: "No order",
+};
+
 export type FollowUpOutcome = keyof typeof OUTCOMES;
 
 export function stepLabel(step: string): string {
+  if (step === "ORDER") return "Order";
   return FOLLOW_UP_STEPS.find((s) => s.key === step)?.label ?? "Note";
 }
 
 export function outcomeLabel(outcome: string): string {
-  return OUTCOMES[outcome as FollowUpOutcome] ?? outcome;
+  return OUTCOMES[outcome as FollowUpOutcome] ?? COUNTER_OUTCOMES[outcome] ?? outcome;
 }
 
 /** A contact counts towards the current round for this many days. */
@@ -100,15 +108,17 @@ export function followUpState(
 ): FollowUpState {
   const today = istDateKey(now);
   const newestFirst = [...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const last = newestFirst[0] ?? null;
+  // Order answers sit in the same history but say nothing about payment.
+  const paymentRecords = newestFirst.filter((r) => r.step !== "ORDER");
+  const last = paymentRecords[0] ?? null;
 
   const cycleStart = now.getTime() - CYCLE_DAYS * 86_400_000;
-  const recentContacts = newestFirst.filter((r) => r.step !== "NOTE" && Date.parse(r.createdAt) >= cycleStart);
+  const recentContacts = paymentRecords.filter((r) => r.step !== "NOTE" && Date.parse(r.createdAt) >= cycleStart);
   const stepsDone = [...new Set(recentContacts.map((r) => r.step))];
   const latestContact = recentContacts[0] ?? null;
 
   let promise: FollowUpRecord | null = null;
-  for (const r of newestFirst) {
+  for (const r of paymentRecords) {
     if (r.outcome === "PAYMENT_RECEIVED") break;
     if (r.outcome === "PROMISED" && r.promisedDate) {
       promise = r;
@@ -145,4 +155,38 @@ export function formatDayKey(key: string): string {
 
 export function formatStamp(iso: string): string {
   return new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+}
+
+export type PaymentResult = "PAYMENT_RECEIVED" | "PAY_ONLINE";
+export type OrderResult = "ORDER_YES" | "ORDER_NO";
+
+/** What was ticked for one party on the salesman follow-up screen. */
+export interface CounterResult {
+  payment: PaymentResult | null;
+  order: OrderResult | null;
+  notMet: boolean;
+}
+
+export const EMPTY_RESULT: CounterResult = { payment: null, order: null, notMet: false };
+
+/**
+ * The latest saved ticks. One save writes all its rows with the same time, so
+ * only the newest set counts and an earlier answer is replaced, not mixed in.
+ */
+export function counterResult(rows: { step: string; outcome: string; createdAt: Date }[]): CounterResult {
+  const mine = rows.filter(
+    (r) =>
+      (r.step === "OWNER" && ["PAYMENT_RECEIVED", "PAY_ONLINE", "NO_ANSWER"].includes(r.outcome)) ||
+      (r.step === "ORDER" && ["ORDER_YES", "ORDER_NO"].includes(r.outcome)),
+  );
+  if (mine.length === 0) return EMPTY_RESULT;
+  const newest = Math.max(...mine.map((r) => r.createdAt.getTime()));
+  const result: CounterResult = { ...EMPTY_RESULT };
+  for (const r of mine) {
+    if (r.createdAt.getTime() !== newest) continue;
+    if (r.outcome === "NO_ANSWER") result.notMet = true;
+    else if (r.step === "ORDER") result.order = r.outcome as OrderResult;
+    else result.payment = r.outcome as PaymentResult;
+  }
+  return result;
 }

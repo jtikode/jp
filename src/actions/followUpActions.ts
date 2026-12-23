@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { assertRole } from "@/lib/permissions";
-import { istDateKey } from "@/lib/followUp";
+import { addDaysToKey, counterResult, istDateKey } from "@/lib/followUp";
 
 const dayKey = z
   .string()
@@ -88,6 +88,70 @@ export async function addFollowUp(input: AddFollowUpInput): Promise<{ ok: boolea
   revalidatePath(`/team/admin/outstanding/${data.storeId}`);
   revalidatePath(`/team/telecaller/stores/${data.storeId}`);
   revalidatePath(`/team/salesman/stores/${data.storeId}/visit`);
+  revalidatePath("/team/admin/dashboard");
+  return { ok: true };
+}
+
+const counterSchema = z
+  .object({
+    storeId: z.string().min(1).max(60),
+    payment: z.enum(["PAYMENT_RECEIVED", "PAY_ONLINE"]).nullable(),
+    order: z.enum(["ORDER_YES", "ORDER_NO"]).nullable(),
+    notMet: z.boolean(),
+  })
+  .refine((v) => (v.notMet ? !v.payment && !v.order : v.payment || v.order), "Choose what happened.");
+
+/** Saves the ticks from the admin's salesman follow-up screen into the party's history. */
+export async function saveCounterFollowUp(input: z.input<typeof counterSchema>): Promise<{ ok: boolean; error?: string }> {
+  const session = await assertRole(["ADMIN"]);
+  const parsed = counterSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the choices." };
+  const { storeId, payment, order, notMet } = parsed.data;
+
+  const db = getOrgScopedDb(session.orgId);
+  const [user, store] = await Promise.all([
+    db.user.findFirst({ where: { id: session.userId, active: true }, select: { name: true, role: true } }),
+    db.store.findFirst({ where: { id: storeId }, select: { id: true } }),
+  ]);
+  if (!user) return { ok: false, error: "This login cannot add updates." };
+  if (!store) return { ok: false, error: "Shop not found." };
+
+  // A double tap or a retry on a slow connection must not add the same answer twice.
+  const recent = await db.paymentFollowUp.findMany({
+    where: { storeId, userId: session.userId, createdAt: { gte: new Date(Date.now() - 60_000) } },
+    select: { step: true, outcome: true, createdAt: true },
+  });
+  const saved = counterResult(recent);
+  if (saved.payment === payment && saved.order === order && saved.notMet === notMet) return { ok: true };
+
+  const balance = await db.ledgerEntry.aggregate({ where: { storeId }, _sum: { outstandingAmount: true } });
+  const createdAt = new Date();
+  const tomorrow = new Date(`${addDaysToKey(istDateKey(createdAt), 1)}T00:00:00Z`);
+  const answers = [
+    ...(notMet ? [{ step: "OWNER", outcome: "NO_ANSWER" }] : []),
+    ...(payment ? [{ step: "OWNER", outcome: payment }] : []),
+    ...(order ? [{ step: "ORDER", outcome: order }] : []),
+  ];
+
+  await db.paymentFollowUp.createMany({
+    data: answers.map((a) => ({
+      ...a,
+      orgId: session.orgId,
+      storeId,
+      userId: session.userId,
+      userName: user.name,
+      userRole: user.role,
+      // Money promised online is checked the next day.
+      nextFollowUp: a.outcome === "PAY_ONLINE" ? tomorrow : null,
+      balanceAtEntry: balance._sum.outstandingAmount ?? 0,
+      createdAt,
+    })),
+  });
+
+  revalidatePath("/team/admin/salesman-followup");
+  revalidatePath("/team/followups");
+  revalidatePath(`/team/outstanding/party/${storeId}`);
+  revalidatePath(`/team/admin/outstanding/${storeId}`);
   revalidatePath("/team/admin/dashboard");
   return { ok: true };
 }

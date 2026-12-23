@@ -99,7 +99,7 @@ export async function loadStoreOperations(orgId: string) {
     db.telecallerLog.count({ where: { contactDate: { gte: since(30) } } }),
     db.stockCount.count({ where: { date: { gte: since(30) } } }),
     db.paymentReport.count({ where: { createdAt: { gte: since(30) } } }),
-    db.paymentFollowUp.count({ where: { createdAt: { gte: since(30) } } }),
+    db.paymentFollowUp.count({ where: { createdAt: { gte: since(30) }, step: { not: "ORDER" } } }),
   ]);
 
   const [activeProducts, outOfStock, lowStock, noStockFigure] = productCounts;

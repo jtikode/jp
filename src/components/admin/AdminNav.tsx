@@ -23,6 +23,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/team/admin/dashboard", label: "Dashboard" },
       { href: "/team/followups", label: "Payment Follow-up" },
+      { href: "/team/admin/salesman-followup", label: "Salesman Follow-up" },
       { href: "/team/admin/calendar", label: "Calendar" },
       { href: "/team/admin/intelligence", label: "Intelligence" },
       { href: "/team/admin/ai-reports", label: "AI Reports" },
