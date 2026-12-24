@@ -4,6 +4,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { BrandBar } from "@/components/BrandBar";
 import { BrandFooter } from "@/components/BrandFooter";
+import { SITE_DESCRIPTION } from "@/lib/siteMeta";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "J P Traders",
-  description: "Field terminal, telecalling, warehouse and admin operations hub for pharma distributors.",
+  description: SITE_DESCRIPTION,
   // A plain file, not app/manifest.ts: Next always injects a manifest.ts on
   // every page, which silently overrode the shop and sales-team manifests.
   manifest: "/manifest.webmanifest",
