@@ -13,13 +13,19 @@ const day = (iso: string) =>
 export function SeriesOutstandingView({ parties, series, now }: { parties: SeriesParty[]; series: string[]; now: number }) {
   const [query, setQuery] = useState("");
   const [only, setOnly] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  // Every party starts open; tapping its name folds it away.
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
 
   const term = query.trim().toLowerCase();
   const rows = parties
     .map((p) => {
       const bills = only ? p.bills.filter((b) => b.series === only) : p.bills;
-      return { ...p, bills, total: bills.reduce((sum, b) => sum + b.outstanding, 0) };
+      // Age of the party's oldest unpaid bill; credits don't age.
+      const ages = bills
+        .filter((b) => b.outstanding > 0 && b.invoiceDate)
+        .map((b) => Math.max(0, Math.floor((now - Date.parse(b.invoiceDate as string)) / 86_400_000)));
+      const oldest = ages.length ? Math.max(...ages) : null;
+      return { ...p, bills, oldest, total: bills.reduce((sum, b) => sum + b.outstanding, 0) };
     })
     .filter((p) => p.bills.length > 0)
     .filter(
@@ -71,12 +77,18 @@ export function SeriesOutstandingView({ parties, series, now }: { parties: Serie
 
       <ul className="space-y-2">
         {rows.map((p) => {
-          const expanded = open === p.storeId;
+          const expanded = !closed.has(p.storeId);
           return (
             <li key={p.storeId} className="rounded-2xl border border-slate-200 bg-white shadow-sm">
               <button
                 type="button"
-                onClick={() => setOpen(expanded ? null : p.storeId)}
+                onClick={() =>
+                  setClosed((was) => {
+                    const next = new Set(was);
+                    if (!next.delete(p.storeId)) next.add(p.storeId);
+                    return next;
+                  })
+                }
                 aria-expanded={expanded}
                 className="flex w-full items-start justify-between gap-3 p-4 text-left"
               >
@@ -84,6 +96,12 @@ export function SeriesOutstandingView({ parties, series, now }: { parties: Serie
                   <span className="block font-semibold text-slate-900">
                     {p.name}
                     {p.code ? ` (${p.code})` : ""}
+                    {p.oldest != null && (
+                      <span className="whitespace-nowrap text-red-700">
+                        {" "}
+                        · {p.oldest} {p.oldest === 1 ? "day" : "days"} old
+                      </span>
+                    )}
                   </span>
                   <span className="block text-xs text-slate-500">
                     {p.route ?? "No route"} · {p.bills.length} {p.bills.length === 1 ? "bill" : "bills"}
