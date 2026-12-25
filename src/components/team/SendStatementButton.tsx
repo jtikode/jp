@@ -11,11 +11,14 @@ export function SendStatementButton({
   entries,
   label = "Send Outstanding on WhatsApp",
   className,
+  scope,
 }: {
   phone: string | null;
   entries: StatementLine[];
   label?: string;
   className?: string;
+  /** Bill series covered, when the entries are not the party's whole account. */
+  scope?: string;
 }) {
   const number = phone ? toWhatsAppNumber(phone) : null;
   const hasDues = entries.some((e) => e.outstandingAmount !== 0);
@@ -24,7 +27,7 @@ export function SendStatementButton({
   if (!hasDues) return null;
 
   function send() {
-    const url = `https://wa.me/${number}?text=${encodeURIComponent(buildStatementMessage(entries))}`;
+    const url = `https://wa.me/${number}?text=${encodeURIComponent(buildStatementMessage(entries, Math.random, scope))}`;
     window.open(url, "_blank", "noopener,noreferrer");
   }
 

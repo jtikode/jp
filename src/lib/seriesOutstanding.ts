@@ -1,6 +1,7 @@
 import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { getSeriesSession } from "@/lib/seriesSession";
 import { billSeries } from "@/lib/billSeries";
+import { toWhatsAppNumber } from "@/lib/waLink";
 
 /**
  * The signed-in series login, or null. Re-read from the database each time, so
@@ -32,6 +33,7 @@ export interface SeriesParty {
   name: string;
   code: string | null;
   route: string | null;
+  phone: string | null;
   bills: SeriesBill[];
 }
 
@@ -68,7 +70,7 @@ export async function getSeriesOutstanding(orgId: string, allowed: string[]) {
 
   const stores = await db.store.findMany({
     where: { id: { in: [...billsByStore.keys()] } },
-    select: { id: true, name: true, externalCode: true, route: { select: { name: true } } },
+    select: { id: true, name: true, externalCode: true, phone: true, orderGiverWhatsapp: true, route: { select: { name: true } } },
   });
 
   const parties: SeriesParty[] = stores.map((s) => ({
@@ -76,6 +78,7 @@ export async function getSeriesOutstanding(orgId: string, allowed: string[]) {
     name: s.name,
     code: s.externalCode,
     route: s.route?.name ?? null,
+    phone: [s.phone, s.orderGiverWhatsapp].find((p) => p && toWhatsAppNumber(p)) ?? null,
     bills: billsByStore.get(s.id) ?? [],
   }));
 

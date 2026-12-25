@@ -45,6 +45,7 @@ const TENANT_MODELS = new Set([
   "partyVisitMark",
   "partyReminder",
   "salesBill",
+  "calendarGift",
 ]);
 
 const WHERE_SCOPED_OPERATIONS = new Set([

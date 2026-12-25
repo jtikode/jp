@@ -124,6 +124,7 @@ model Organization {
   partyVisitMarks         PartyVisitMark[]
   partyReminders          PartyReminder[]
   salesBills              SalesBill[]
+  calendarGifts              CalendarGift[]
 }
 
 // A login that may see only the outstanding bills of certain series (the
@@ -323,6 +324,7 @@ model Store {
   partyVisitMarks   PartyVisitMark[]
   partyReminders    PartyReminder[]
   salesBills        SalesBill[]
+  calendarGift      CalendarGift?
 
   @@unique([orgId, externalCode])
   @@unique([orgId, loginCode])
@@ -1165,6 +1167,27 @@ model BusinessSnapshot {
 // the receipt book), used to grade how often each shop orders. A billNo of
 // "MONTH/yyyy-mm" marks a month with sales where no bill number is known, and
 // "FY25/..." a bill from before April 2026.
+/// A shop that is to get this year's printed calendar, and whether it has.
+model CalendarGift {
+  id          String    @id @default(cuid())
+  orgId       String
+  storeId     String    @unique
+  // 1 = the biggest buyer of the year.
+  rank        Int
+  // True for buyers beyond the number printed: only if calendars are left.
+  spare       Boolean   @default(false)
+  givenAt     DateTime?
+  givenById   String?
+  givenByName String?
+  // The shop's number before it was changed from the calendar page.
+  oldPhone    String?
+
+  org   Organization @relation(fields: [orgId], references: [id])
+  store Store        @relation(fields: [storeId], references: [id])
+
+  @@index([orgId])
+}
+
 model SalesBill {
   id       String   @id @default(cuid())
   orgId    String

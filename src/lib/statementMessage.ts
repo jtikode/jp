@@ -39,7 +39,7 @@ const OPENINGS: ReadonlyArray<readonly [string, string]> = [
     "Kindly cross-check the bill details and settle it at your earliest. Thank you! 🤝",
   ],
   [
-    "नमस्कार, आपल्या खात्यावरील थकीत (Outstanding) रकमेचा तपशील खाली दिला आहे.",
+    "नमस्कार, आपल्या खात्यावरील बाकी (Outstanding) रकमेचा तपशील खाली दिला आहे.",
     "कृपया ही रक्कम लवकरात लवकर जमा करून सहकार्य करावे, ही नम्र विनंती. 🙏",
   ],
   [
@@ -89,8 +89,11 @@ function formatBillDate(d: Date | null): string {
  * Builds the WhatsApp statement: a random greeting, one line per pending bill
  * (bill date | bill no | amount | running total), the grand total, a random
  * request line and a random sign-off. Pass a seeded `rng` in tests.
+ * `scope` (such as "M") says the bills are only that series: the message then
+ * names J P Traders at the top and labels the total, so the shop does not take
+ * it for everything it owes.
  */
-export function buildStatementMessage(entries: StatementLine[], rng: () => number = Math.random): string {
+export function buildStatementMessage(entries: StatementLine[], rng: () => number = Math.random, scope?: string): string {
   const [greeting, request] = pick(OPENINGS, rng);
   const closing = pick(CLOSINGS, rng);
 
@@ -107,7 +110,10 @@ export function buildStatementMessage(entries: StatementLine[], rng: () => numbe
     return `${formatBillDate(e.invoiceDate)} | ${no} | ${amount} | Total ${total}`;
   });
 
-  return [greeting, "", ...lines, "", `*Total Outstanding: ${running < 0 ? "-" : ""}${inr(running)}*`, "", request, "", closing].join(
+  const heading = scope ? [`*J P Traders - ${scope} bills*`, ""] : [];
+  const totalLabel = scope ? `Total of ${scope} bills` : "Total Outstanding";
+
+  return [...heading, greeting, "", ...lines, "", `*${totalLabel}: ${running < 0 ? "-" : ""}${inr(running)}*`, "", request, "", closing].join(
     "\n",
   );
 }

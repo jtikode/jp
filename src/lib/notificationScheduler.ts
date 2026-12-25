@@ -19,6 +19,7 @@ export function startNotificationScheduler(): void {
     runDueOrderReminders().catch((err) => console.error("orderReminder tick failed:", err));
     runPaymentDigest().catch((err) => console.error("paymentDigest tick failed:", err));
     queueOutstationLastCall().catch((err) => console.error("outstationLastCall tick failed:", err));
+    queueEveningReminder().catch((err) => console.error("eveningReminder tick failed:", err));
   });
 }
 
@@ -57,6 +58,48 @@ export async function queueOutstationLastCall(): Promise<void> {
     } catch (err) {
       if ((err as { code?: string }).code === "P2002") continue; // already queued today
       throw err;
+    }
+  }
+}
+
+// Every other day (Monday, Wednesday, Friday, so it never falls on a day that
+// already has the noon last call) every retailer gets an ordering nudge at 6 PM.
+// It is queued in the morning, so the admin can see it in the list and cancel
+// it. The messages take turns.
+const EVENING_DAYS = new Set([1, 3, 5]); // Mon, Wed, Fri
+const EVENING_HOUR_IST = 18;
+const EVENING_QUEUE_FROM_HOUR = 9;
+const EVENING_WINDOW_MINUTES = 15;
+
+const EVENING_MESSAGES = [
+  { title: "आजची ऑर्डर राहिली का?", body: "दुकानात संपलेली औषधे आत्ताच अ‍ॅपवर नोंदवा. Order your shortage items now.", url: "/shop/products" },
+  { title: "तुमची नेहमीची औषधे", body: "नेहमी घेत असलेली औषधे पटकन पुन्हा मागवा. Reorder your regular items quickly.", url: "/shop/fast-order" },
+  { title: "आजच्या ऑफर्स पहा", body: "स्कीम आणि ऑफर असलेली औषधे अ‍ॅपवर पहा. See the current schemes and offers.", url: "/shop/offers" },
+  { title: "कमी दराची औषधे", body: "कमी दरातील औषधांची यादी पहा आणि ऑर्डर द्या. See our lowest rate list.", url: "/shop/lowest-rate" },
+  { title: "स्टॉक तपासला का?", body: "उद्याच्या गिऱ्हाईकांसाठी स्टॉक तपासा आणि ऑर्डर नोंदवा. Check your stock and order tonight.", url: "/shop/quick-check" },
+  { title: "औषध सापडत नाही?", body: "हवे असलेले औषध अ‍ॅपवर कळवा. Tell us the medicine you could not find.", url: "/shop/request-product" },
+];
+
+export async function queueEveningReminder(): Promise<void> {
+  const { dayOfWeek, hour, minute, dateKey } = getIstNow();
+  if (!EVENING_DAYS.has(dayOfWeek)) return;
+  const inWindow = (hour >= EVENING_QUEUE_FROM_HOUR && hour < EVENING_HOUR_IST) || (hour === EVENING_HOUR_IST && minute < EVENING_WINDOW_MINUTES);
+  if (!inWindow) return;
+
+  const message = EVENING_MESSAGES[Math.floor(Date.parse(dateKey) / (2 * 86_400_000)) % EVENING_MESSAGES.length];
+  const scheduledAt = new Date(getStartOfIstDayUtc().getTime() + EVENING_HOUR_IST * 3_600_000);
+
+  const orgs = await db.organization.findMany({ select: { id: true } });
+  for (const org of orgs) {
+    // Fixed id: one per business per day, and a cancelled one is not queued again.
+    const id = `evening-reminder-${org.id}-${dateKey}`;
+    if (await db.scheduledNotification.findUnique({ where: { id }, select: { id: true } })) continue;
+    const admin = await db.user.findFirst({ where: { orgId: org.id, role: "ADMIN" }, select: { id: true } });
+    if (!admin) continue;
+    try {
+      await db.scheduledNotification.create({ data: { id, orgId: org.id, ...message, scheduledAt, createdById: admin.id } });
+    } catch (err) {
+      if ((err as { code?: string }).code !== "P2002") throw err; // another worker queued it first
     }
   }
 }

@@ -8,6 +8,7 @@ import { getMyDueReminders } from "@/actions/fieldActions";
 import { getStartOfIstDayUtc, getStartOfIstMonthUtc, getEndOfIstMonthUtc } from "@/lib/istTime";
 import { countVisitSplit } from "@/lib/visitSplit";
 import Link from "next/link";
+import { loadCalendarRoutes, progress } from "@/lib/giftCalendars";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,8 @@ export default async function SalesmanHomePage() {
     getMyDueReminders(),
     db.partyVisitMark.groupBy({ by: ["outcome"], where: { userId: me.userId, createdAt: { gte: dayStart } }, _count: { _all: true } }),
   ]);
+  // Calendars still to hand out on this salesman's own routes.
+  const calendars = progress((await loadCalendarRoutes(me.orgId, me.userId as string)).filter((r) => r.mine).flatMap((r) => r.parties));
   const visitedToday = todayMarks.find((m) => m.outcome === "MET")?._count._all ?? 0;
   const notMetToday = todayMarks.find((m) => m.outcome === "NOT_MET")?._count._all ?? 0;
 
@@ -71,6 +74,12 @@ export default async function SalesmanHomePage() {
           <span className="text-lg font-bold tabular-nums text-red-700">{inr(grand)}</span>
         </p>
       </div>
+      {calendars.total > calendars.given && (
+        <Link href="/team/salesman/gift-calendars" className="flex items-center justify-between rounded-xl bg-blue-700 px-4 py-3 text-white shadow-sm">
+          <span className="font-bold">Give calendars: {calendars.total - calendars.given} shops left</span>
+          <span className="text-sm font-semibold">Open →</span>
+        </Link>
+      )}
       <DueReminders initial={due} />
       <Link href="/team/salesman/performance" className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 text-sm shadow-sm">
         <span className="text-slate-600">

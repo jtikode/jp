@@ -42,7 +42,8 @@ export default async function SeriesLoginsPage() {
         <h2 className="text-lg font-bold text-slate-900">New series login</h2>
         <p className="mb-4 mt-1 text-sm text-slate-600">
           The person signs in at <span className="font-semibold">app.jpkop.in/series</span> and sees only the outstanding bills of the
-          series you tick: party name, code, route and bills. They cannot open anything else in the app.
+          series you tick: party name, code, route and bills, with a button that opens WhatsApp to the shop&apos;s number. They cannot
+          open anything else in the app.
         </p>
         <NewSeriesLoginForm options={options} />
         {Math.round(unnumbered) !== 0 && (

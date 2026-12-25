@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SeriesParty } from "@/lib/seriesOutstanding";
+import { SendStatementButton } from "@/components/team/SendStatementButton";
 
 const rupees = (n: number) => `${n < 0 ? "−" : ""}₹${Math.abs(Math.round(n)).toLocaleString("en-IN")}`;
 
@@ -91,7 +92,21 @@ export function SeriesOutstandingView({ parties, series, now }: { parties: Serie
                 <span className="shrink-0 text-lg font-bold tabular-nums text-red-700">{rupees(p.total)}</span>
               </button>
               {expanded && (
-                <ul className="divide-y divide-slate-100 border-t border-slate-100 px-4">
+                <div className="border-t border-slate-100 px-4 pt-3">
+                  <SendStatementButton
+                    phone={p.phone}
+                    scope={[...new Set(p.bills.map((b) => b.series))].join(", ")}
+                    entries={p.bills.map((b) => ({
+                      invoiceNo: b.invoiceNo,
+                      invoiceDate: b.invoiceDate ? new Date(b.invoiceDate) : null,
+                      amount: b.amount,
+                      outstandingAmount: b.outstanding,
+                    }))}
+                  />
+                </div>
+              )}
+              {expanded && (
+                <ul className="divide-y divide-slate-100 px-4">
                   {p.bills.map((b) => {
                     const overdue = b.outstanding > 0 && b.dueDate != null && Date.parse(b.dueDate) < now;
                     return (
