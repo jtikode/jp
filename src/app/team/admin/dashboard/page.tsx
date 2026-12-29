@@ -20,6 +20,7 @@ import { LoginActivitySections } from "@/components/admin/LoginActivitySections"
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
 import { BusinessLineOutstanding } from "@/components/admin/BusinessLineOutstanding";
 import { BusinessPicture } from "@/components/admin/BusinessPicture";
+import { SeriesLoginStrip } from "@/components/admin/SeriesLoginCheck";
 import { SalesReports } from "@/components/admin/SalesReports";
 import { storeLabel } from "@/lib/storeLabel";
 import { BusinessDashboardSection, type BusinessTab } from "@/components/admin/controlRoom/BusinessDashboardSection";
@@ -84,6 +85,7 @@ export default async function AdminDashboardPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <SeriesLoginStrip orgId={session.orgId} />
       <BusinessDashboardSection
         orgId={session.orgId}
         tab={tab}

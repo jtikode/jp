@@ -15,7 +15,20 @@ export async function getSeriesViewer() {
     where: { id: session.loginId, active: true },
     select: { name: true, series: true },
   });
-  return login ? { orgId: session.orgId, name: login.name, series: login.series } : null;
+  return login ? { orgId: session.orgId, loginId: session.loginId, name: login.name, series: login.series } : null;
+}
+
+/**
+ * Notes that the login looked at its list, so the admin can see who is checking.
+ * A login stays signed in for a month, so the password sign-in alone is not
+ * enough. Written at most once in ten minutes.
+ */
+export async function markSeriesOpened(orgId: string, loginId: string) {
+  const now = new Date();
+  await getOrgScopedDb(orgId).seriesLogin.updateMany({
+    where: { id: loginId, OR: [{ lastLoginAt: null }, { lastLoginAt: { lt: new Date(now.getTime() - 10 * 60_000) } }] },
+    data: { lastLoginAt: now },
+  });
 }
 
 export interface SeriesBill {

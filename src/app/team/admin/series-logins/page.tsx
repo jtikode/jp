@@ -2,6 +2,7 @@ import { getOrgScopedDb } from "@/lib/orgScopedDb";
 import { requireRole } from "@/lib/permissions";
 import { billSeries } from "@/lib/billSeries";
 import { Card } from "@/components/ui/Card";
+import { SeriesLoginCheck } from "@/components/admin/SeriesLoginCheck";
 import { ChangePasswordButton } from "@/components/admin/ChangePasswordButton";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
 import { NewSeriesLoginForm, SeriesEditor, type SeriesOption } from "@/components/admin/SeriesLoginControls";
@@ -38,6 +39,8 @@ export default async function SeriesLoginsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      <SeriesLoginCheck orgId={session.orgId} />
+
       <Card>
         <h2 className="text-lg font-bold text-slate-900">New series login</h2>
         <p className="mb-4 mt-1 text-sm text-slate-600">
@@ -67,8 +70,8 @@ export default async function SeriesLoginsPage() {
                   <p className="text-xs text-slate-500">
                     {l.active ? "Active" : "Inactive"} ·{" "}
                     {l.lastLoginAt
-                      ? `last signed in ${l.lastLoginAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
-                      : "never signed in"}
+                      ? `last opened ${l.lastLoginAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
+                      : "never opened"}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">

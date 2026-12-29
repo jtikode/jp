@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getSeriesOutstanding, getSeriesViewer } from "@/lib/seriesOutstanding";
+import { getSeriesOutstanding, getSeriesViewer, markSeriesOpened } from "@/lib/seriesOutstanding";
 import { SeriesOutstandingView, SeriesSignOut } from "@/components/series/SeriesOutstandingView";
 
 export const metadata: Metadata = { title: "Outstanding | J P Traders", robots: { index: false, follow: false } };
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function SeriesOutstandingPage() {
   const me = await getSeriesViewer();
   if (!me) redirect("/series/login");
+  await markSeriesOpened(me.orgId, me.loginId);
 
   const { parties, updatedAt } = await getSeriesOutstanding(me.orgId, me.series);
 
